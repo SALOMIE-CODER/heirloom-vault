@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["contracts/heirloom-vault"]
+
+[workspace.dependencies]
+soroban-sdk = { version = "30.1.0" }
+
+[profile.release]
+codegen-units = 1
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
