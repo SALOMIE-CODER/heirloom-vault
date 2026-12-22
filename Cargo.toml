@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/heirloom-vault"]
+members = ["contracts/heirloom-vault", "verify-evidence"]
 
 [workspace.dependencies]
 soroban-sdk = { version = "30.1.0" }

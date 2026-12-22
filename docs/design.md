@@ -68,7 +68,9 @@ The heir's payout is `matured_balance * bps / 10_000` (integer division). The la
 
 ### `get_vault(vault_id)`
 
-Returns the full vault state. Extends storage TTL.
+Returns the full vault state. **Also extends the storage TTL** for this vault (calls `bump_vault`
+internally). When invoked as a real on-chain transaction this costs a fee and writes a TTL-extension
+ledger change. When invoked as a simulation (read-only preflight) it does not write anything.
 
 ### `status(vault_id)`
 
@@ -79,13 +81,20 @@ Returns one of `Active`, `Matured`, `Closed`, or `Settled`.
 - `Closed`: the owner closed the vault.
 - `Settled`: all heirs have claimed.
 
+**Also extends the storage TTL** for this vault. Same on-chain/simulation distinction as `get_vault`.
+
 ### `time_left(vault_id)`
 
 Returns seconds until the deadline, or 0 if the deadline has passed.
 
 ### `claimable(vault_id, heir)`
 
-Returns the amount the heir can claim right now. Returns 0 if the vault is not matured, the heir has already claimed, or the address is not an heir. For the last remaining claimant this returns the remaining balance (not the floor amount), consistent with what `claim` will pay.
+Returns the amount the heir can claim right now. Returns 0 if the vault is not matured, the heir
+has already claimed, or the address is not an heir. For the last remaining claimant this returns
+the remaining balance (not the floor amount), consistent with what `claim` will pay.
+
+**Also extends the storage TTL** for this vault. Same on-chain/simulation distinction as
+`get_vault`: as a simulation it is free; as a submitted transaction it costs a fee.
 
 ### `bump(vault_id)`
 
@@ -96,8 +105,17 @@ Extends the storage TTL for this vault to the maximum persistent lifetime. Anyon
 ## Storage lifetime
 
 **Constants:**
-- `EXTEND_TO_LEDGERS = 3_110_400` (~6 months at 5 s/ledger, the maximum persistent TTL on Stellar Mainnet as of protocol 21)
-- `EXTEND_THRESHOLD = 518_400` (~1 month)
+- `EXTEND_TO_LEDGERS = 17_280` (1 day at 5 s/ledger). The network's `maxEntryTtl` as read
+  from protocol 30 testnet is 3,110,400 ledgers (~180 days). Extending to that maximum was
+  tested in the live Part 2 deploy; a deploy+init pair at maxEntryTtl cost ~6,396 XLM in
+  resource fees on testnet (observed 2026-12-22). The testnet friendbot gives 10,000 XLM
+  per account; this fits for a single pair but leaves little room for the full demo sequence.
+  To fit the demo in one account, `EXTEND_TO_LEDGERS` is set to 17,280 (1 day), which costs
+  ~996 XLM per new-entry call. A production deployment that can fund the rent should use a
+  larger value. The contract logic is correct at any value; this constant only controls how
+  long data persists without a manual `bump`.
+- `EXTEND_THRESHOLD = 8_640` (12 hours) — extend only when the remaining TTL has fallen
+  below this, saving CPU on rapid successive calls.
 
 Every function that reads or writes a vault extends the persistent TTL of that vault's entry to `EXTEND_TO_LEDGERS` ledgers if the remaining TTL has fallen below `EXTEND_THRESHOLD`. The contract instance TTL is extended on every call.
 

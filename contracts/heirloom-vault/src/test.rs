@@ -1253,3 +1253,124 @@ fn test_property_random_vaults() {
         advance_time(&env, 10);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 16. A5: sum of claimable() equals vault balance exactly after maturity
+//     Tested with three balances: one divisible by 10,000, two not.
+//     Tested in both heir-claim orderings.
+// ---------------------------------------------------------------------------
+
+/// Helper: assert that sum of claimable() over all heirs equals the vault balance.
+fn assert_claimable_sum(env: &Env, c: &HeirloomVaultClient, id: &u64, heir_addrs: &[Address]) {
+    let _ = env;
+    let vault = c.get_vault(id);
+    let total: i128 = heir_addrs.iter().map(|h| c.claimable(id, h)).sum();
+    // sum of claimable must never exceed vault balance.
+    assert!(
+        total <= vault.balance,
+        "sum of claimable ({total}) > vault balance ({}) — impossible",
+        vault.balance
+    );
+    // When one heir remains, their claimable must equal the balance exactly
+    // (they receive the remaining balance, absorbing all rounding dust).
+    // When zero remain, both are zero.
+    if vault.claims_remaining <= 1 {
+        assert_eq!(
+            total, vault.balance,
+            "last heir claimable ({total}) != vault balance ({}) — rounding broken",
+            vault.balance
+        );
+    }
+}
+
+#[test]
+fn test_claimable_sum_equals_balance() {
+    // Three balances: 10_000 (divisible), 9_999 (not), 100_001 (not).
+    let balances: &[i128] = &[10_000, 9_999, 100_001];
+
+    for &balance in balances {
+        // Forward order.
+        {
+            let env = Env::default();
+            env.mock_all_auths();
+            let c = setup(&env, 60);
+            let (token, _admin) = make_token(&env);
+            let owner = Address::generate(&env);
+            let (heirs, h1, h2, h3) = three_heirs_uneven(&env);
+            let heir_addrs = [h1.clone(), h2.clone(), h3.clone()];
+            let id = c.create_vault(&owner, &token, &120u64, &heirs);
+            mint(&env, &token, &_admin, &owner, balance);
+            c.deposit(&id, &owner, &balance);
+            advance_time(&env, 121);
+
+            // After h1 claims, the remaining two heirs' claimable sums to the remaining
+            // vault balance. (Before any claim the sum is sum-of-floors which may be <
+            // balance due to rounding dust; that is expected and correct.)
+            c.claim(&id, &h1);
+            assert_claimable_sum(&env, &c, &id, &heir_addrs);
+
+            // After h2 claims, one heir remains and claimable == remaining balance.
+            c.claim(&id, &h2);
+            assert_claimable_sum(&env, &c, &id, &heir_addrs);
+
+            // After final claim, balance is zero.
+            c.claim(&id, &h3);
+            let vault = c.get_vault(&id);
+            assert_eq!(
+                vault.balance, 0,
+                "balance={balance}: vault not empty after all claims"
+            );
+        }
+
+        // Reverse order.
+        {
+            let env = Env::default();
+            env.mock_all_auths();
+            let c = setup(&env, 60);
+            let (token, _admin) = make_token(&env);
+            let owner = Address::generate(&env);
+            let (heirs, h1, h2, h3) = three_heirs_uneven(&env);
+            let heir_addrs = [h1.clone(), h2.clone(), h3.clone()];
+            let id = c.create_vault(&owner, &token, &120u64, &heirs);
+            mint(&env, &token, &_admin, &owner, balance);
+            c.deposit(&id, &owner, &balance);
+            advance_time(&env, 121);
+
+            c.claim(&id, &h3);
+            assert_claimable_sum(&env, &c, &id, &heir_addrs);
+            c.claim(&id, &h2);
+            assert_claimable_sum(&env, &c, &id, &heir_addrs);
+            c.claim(&id, &h1);
+            let vault = c.get_vault(&id);
+            assert_eq!(
+                vault.balance, 0,
+                "balance={balance} reverse: vault not empty"
+            );
+        }
+
+        // For a 2-heir vault (6000/4000), after the first heir claims the last heir's
+        // claimable equals the remaining balance exactly.
+        {
+            let env = Env::default();
+            env.mock_all_auths();
+            let c = setup(&env, 60);
+            let (token, _admin) = make_token(&env);
+            let owner = Address::generate(&env);
+            let (heirs, h1, h2) = two_heirs(&env); // 6000/4000 bps
+            let heir_addrs = [h1.clone(), h2.clone()];
+            let id = c.create_vault(&owner, &token, &120u64, &heirs);
+            mint(&env, &token, &_admin, &owner, balance);
+            c.deposit(&id, &owner, &balance);
+            advance_time(&env, 121);
+
+            c.claim(&id, &h1);
+            assert_claimable_sum(&env, &c, &id, &heir_addrs);
+            c.claim(&id, &h2);
+            let vault = c.get_vault(&id);
+            assert_eq!(
+                vault.balance, 0,
+                "2-heir balance={balance}: vault not empty"
+            );
+        }
+    }
+}

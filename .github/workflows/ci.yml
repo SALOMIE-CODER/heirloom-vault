@@ -2,8 +2,6 @@ name: CI
 
 on:
   push:
-    branches-ignore:
-      - main
   pull_request:
 
 env:
@@ -12,7 +10,7 @@ env:
 
 jobs:
   ci:
-    name: fmt / clippy / test / wasm
+    name: fmt / clippy / test / wasm / claims
     runs-on: ubuntu-latest
 
     steps:
@@ -26,8 +24,17 @@ jobs:
 
       - name: Install stellar CLI
         run: |
+          # The stellar-cli project does not publish a checksum file for this release.
+          # We pin both the version and the sha256 we computed at the time the workflow
+          # was written (sha256 of stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz).
+          EXPECTED_SHA256="3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b"
           curl -fsSL -o /tmp/stellar-cli.tar.gz \
             "https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz"
+          ACTUAL_SHA256="$(sha256sum /tmp/stellar-cli.tar.gz | awk '{print $1}')"
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "sha256 mismatch: expected $EXPECTED_SHA256 got $ACTUAL_SHA256"
+            exit 1
+          fi
           tar -xzf /tmp/stellar-cli.tar.gz -C /usr/local/bin/
           stellar --version
 
@@ -38,7 +45,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml', '**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
 
       - name: fmt check
@@ -50,12 +57,15 @@ jobs:
       - name: tests
         run: cargo test
 
+      - name: claims check
+        run: bash scripts/check-claims
+
       - name: wasm build
         run: stellar contract build
 
       - name: wasm size
         run: |
-          WASM=$(find target/wasm32v1-none/release -name '*.wasm' | head -1)
+          WASM=$(find target/wasm32v1-none/release -maxdepth 1 -name '*.wasm' | head -1)
           if [ -n "$WASM" ]; then
             echo "WASM: $WASM"
             ls -lh "$WASM"

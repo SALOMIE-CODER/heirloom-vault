@@ -1,0 +1,14 @@
+[package]
+name = "verify-evidence"
+version = "0.1.0"
+edition = "2021"
+
+[[test]]
+name = "verify_evidence"
+path = "tests/verify_evidence.rs"
+
+[dev-dependencies]
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+serde_json = "1"

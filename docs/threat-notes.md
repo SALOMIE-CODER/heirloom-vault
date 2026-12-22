@@ -4,6 +4,36 @@ For each scenario: what happens, and what the contract does not cover.
 
 ---
 
+## `init` has no authorization: anyone can initialize a fresh deployment
+
+**What happens:** `init(min_interval_secs)` accepts any caller; it has no `require_auth`. An
+attacker who watches the network can call `init` on a freshly deployed wasm before the legitimate
+deployer does, setting a `min_interval_secs` of their choice (for example, 1 second, which allows
+vaults with a 1-second interval — effectively no dead-man's switch).
+
+The contract's own protection: `init` can only be called once. The second call returns
+`AlreadyInitialized`. So if the deployer calls `init` before the attacker, the attacker's call
+fails. The window is the time between the deploy transaction landing and the init transaction
+landing.
+
+**What the deployment script does about it:** `scripts/demo.sh` deploys the wasm and immediately
+calls `init` in the same script run, with no manual step between. It then verifies that a second
+`init` call fails with `AlreadyInitialized`. The evidence of both calls is recorded in
+`evidence/run.json` (scenario 1).
+
+**What is not covered:** the deployment script cannot guarantee atomicity. There is no Stellar
+mechanism to execute deploy-then-init as a single atomic operation. If an attacker monitors the
+mempool and submits an init with higher fee before the script's init lands, the attacker's init
+wins. For a production deployment, the deployer must monitor the deploy transaction and re-deploy
+if the init is stolen. This is a known limitation of the admin-less design. An alternative design
+would have init accept the deployer's signature, but that requires an admin key, which was
+deliberately excluded (see the admin-less design section below).
+
+**Code reference:** `lib.rs`, `init` function. The `AlreadyInitialized` guard is on line 1 of
+`init`.
+
+---
+
 ## Owner loses their private key
 
 **What happens:** the owner can no longer call `heartbeat`. The deadline will pass. Once `now >= deadline` the vault is matured and heirs may claim their shares. The design treats this as an intentional outcome: an unresponsive owner is indistinguishable from a deceased one, and the vault fulfils its purpose.
@@ -50,7 +80,7 @@ For each scenario: what happens, and what the contract does not cover.
 
 **What is not covered:** the contract cannot guarantee permanent storage. It can only extend to the maximum TTL the network permits. For a vault holding real value, someone (owner, heir, or a keeper bot) must call `bump` or any vault function at least once every ~6 months.
 
-**Code reference:** `EXTEND_TO_LEDGERS = 3_110_400` and `EXTEND_THRESHOLD = 518_400` in `lib.rs`. `bump_vault` is called on every vault-touching function. `bump()` is a public, permissionless extension call.
+**Code reference:** `EXTEND_TO_LEDGERS = 17_280` and `EXTEND_THRESHOLD = 8_640` in `lib.rs`. `bump_vault` is called on every vault-touching function. `bump()` is a public, permissionless extension call. See `docs/design.md` (Storage lifetime section) for the rationale for using 17,280 rather than the network maximum of 3,110,400.
 
 **Test reference:** `test_bump_keeps_vault_readable` advances the ledger sequence by 2,000,000 and verifies the vault is still readable after `bump`.
 
