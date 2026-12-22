@@ -1212,7 +1212,7 @@ fn test_property_random_vaults() {
 
         // Claim in a shuffled order determined by PRNG.
         // Simple approach: claim in reverse order every other trial.
-        let reverse = rng.next_u64() % 2 == 0;
+        let reverse = rng.next_u64().is_multiple_of(2);
         for k in 0..n_heirs {
             let i = if reverse { n_heirs - 1 - k } else { k };
             c.claim(&id, &heir_addrs.get(i).unwrap());
