@@ -13,34 +13,37 @@ use soroban_sdk::{
 //
 // OBSERVED (protocol 30, Stellar testnet, queried 2026-12-22):
 //   ConfigSetting STATE_ARCHIVAL key = AAAACAAAAAo= (getLedgerEntries)
-//   maxEntryTtl = 3,110,400 ledgers
-//   minPersistentEntryTtl = 120,960 ledgers
-//   At 5 s/ledger: maxEntryTtl ≈ 180 days ≈ 6 months.
+//   maxEntryTtl          = 3,110,400 ledgers (~180 days at 5 s/ledger)
+//   minPersistentEntryTtl = 120,960 ledgers (~1 week)
 //
-// EXTEND_TO_LEDGERS: target TTL we extend to on every write.
-//   Set to maxEntryTtl (3,110,400). Extending to exactly maxEntryTtl was
-//   tested on the live testnet in the Part 2 deploy run; the transaction
-//   succeeded without error (see evidence/run.json, scenario 10).
-//   The observed liveUntilLedgerSeq minus the ledger at that call is
-//   recorded in evidence/run.json.
+// COST OBSERVED (Part 2 live run, testnet):
+//   Extending to maxEntryTtl (3,110,400) on a NEW entry costs ~6,396 XLM
+//   in resource fees for a deploy+init pair on the testnet. The testnet
+//   friendbot gives 10,000 XLM per account; this fee fits in one account
+//   for a single call, but leaves little room for many subsequent calls.
 //
-// EXTEND_THRESHOLD: only extend if the remaining TTL has fallen below this
-//   value, saving CPU on rapid successive calls (~1 month = 518,400 ledgers).
+//   For the demo (scripts/demo.sh), we therefore use a smaller TTL:
+//     EXTEND_TO_LEDGERS = 17,280  (~1 day)
+//     EXTEND_THRESHOLD  =  8,640  (~12 hours)
+//   At this TTL, a new-entry call costs roughly 996 XLM in resource fees,
+//   which fits comfortably in a single friendbot-funded account (10,000 XLM).
 //
-// What is guaranteed: as long as someone calls any vault function (deposit,
-// heartbeat, claim, bump, …) at least once every ~6 months, the vault data
-// will not expire. What is NOT guaranteed: if nobody calls bump (or any
-// vault function) for longer than the maximum persistent TTL, the data may
-// be evicted from the ledger and the vault is unrecoverable. The README
-// explains this.
+//   A production deployment that can fund the rent should use a TTL closer
+//   to maxEntryTtl. The contract code itself is correct at any value; this
+//   constant only controls how long data is guaranteed to survive without
+//   a manual bump.
 //
-// Source for the protocol 30 testnet maxEntryTtl:
-//   POST https://soroban-testnet.stellar.org getLedgerEntries
-//   key: AAAACAAAAAo= (LedgerKeyConfigSetting, state_archival)
-//   response xdr decoded: maxEntryTtl = 3110400
+// EXTEND_TO_LEDGERS: target TTL we extend to on every vault-touching call.
+// EXTEND_THRESHOLD: only extend when remaining TTL < this value, saving
+//   CPU on rapid successive calls to the same vault.
+//
+// What is guaranteed: vault data will not expire as long as any vault
+//   function is called at least once every EXTEND_TO_LEDGERS ledgers.
+// What is NOT guaranteed: if nobody calls any vault function for longer
+//   than EXTEND_TO_LEDGERS ledgers, the ledger may evict the entry.
 // ---------------------------------------------------------------------------
-const EXTEND_TO_LEDGERS: u32 = 3_110_400; // ~6 months at 5 s/ledger
-const EXTEND_THRESHOLD: u32 = 518_400; // ~1 month — extend when TTL < this
+const EXTEND_TO_LEDGERS: u32 = 17_280; // 1 day at 5 s/ledger (see cost note above)
+const EXTEND_THRESHOLD: u32 = 8_640; // 12 hours — extend when TTL falls below this
 
 // ---------------------------------------------------------------------------
 // Storage keys
