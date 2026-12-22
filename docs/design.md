@@ -68,7 +68,9 @@ The heir's payout is `matured_balance * bps / 10_000` (integer division). The la
 
 ### `get_vault(vault_id)`
 
-Returns the full vault state. Extends storage TTL.
+Returns the full vault state. **Also extends the storage TTL** for this vault (calls `bump_vault`
+internally). When invoked as a real on-chain transaction this costs a fee and writes a TTL-extension
+ledger change. When invoked as a simulation (read-only preflight) it does not write anything.
 
 ### `status(vault_id)`
 
@@ -79,13 +81,20 @@ Returns one of `Active`, `Matured`, `Closed`, or `Settled`.
 - `Closed`: the owner closed the vault.
 - `Settled`: all heirs have claimed.
 
+**Also extends the storage TTL** for this vault. Same on-chain/simulation distinction as `get_vault`.
+
 ### `time_left(vault_id)`
 
 Returns seconds until the deadline, or 0 if the deadline has passed.
 
 ### `claimable(vault_id, heir)`
 
-Returns the amount the heir can claim right now. Returns 0 if the vault is not matured, the heir has already claimed, or the address is not an heir. For the last remaining claimant this returns the remaining balance (not the floor amount), consistent with what `claim` will pay.
+Returns the amount the heir can claim right now. Returns 0 if the vault is not matured, the heir
+has already claimed, or the address is not an heir. For the last remaining claimant this returns
+the remaining balance (not the floor amount), consistent with what `claim` will pay.
+
+**Also extends the storage TTL** for this vault. Same on-chain/simulation distinction as
+`get_vault`: as a simulation it is free; as a submitted transaction it costs a fee.
 
 ### `bump(vault_id)`
 

@@ -595,12 +595,15 @@ impl HeirloomVault {
 
     pub fn get_vault(env: Env, vault_id: u64) -> Result<VaultState, Error> {
         let vault = Self::load_vault(&env, vault_id)?;
+        // Extends storage TTL. As a submitted transaction this costs a fee and writes
+        // a TTL-extension ledger change. As a simulation/preflight it is free.
         Self::bump_vault(&env, vault_id);
         Ok(vault)
     }
 
     pub fn status(env: Env, vault_id: u64) -> Result<Status, Error> {
         let vault = Self::load_vault(&env, vault_id)?;
+        // Extends storage TTL — same cost note as get_vault.
         Self::bump_vault(&env, vault_id);
         Ok(Self::compute_status(&env, &vault))
     }
@@ -618,6 +621,8 @@ impl HeirloomVault {
     }
 
     /// Amount the heir can claim right now; 0 if not claimable.
+    /// Also extends the storage TTL for this vault. As a submitted transaction this costs
+    /// a fee and writes a TTL-extension ledger change; as a simulation it is free.
     pub fn claimable(env: Env, vault_id: u64, heir: Address) -> Result<i128, Error> {
         let vault = Self::load_vault(&env, vault_id)?;
         Self::bump_vault(&env, vault_id);
