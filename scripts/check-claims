@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# check-claims — offline audit of factual claims in README and docs.
+#
+# Checks that every claim in docs/claims-audit.md points to a file/line/test
+# that actually exists. Exits non-zero and prints the first failing row if any
+# reference is missing.
+#
+# Run from the repository root:
+#   bash scripts/check-claims
+#
+# Also run in CI (see .github/workflows/ci.yml).
+
+set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+AUDIT="$REPO_ROOT/docs/claims-audit.md"
+
+[ -f "$AUDIT" ] || { echo "FAIL: $AUDIT does not exist"; exit 1; }
+
+PASS=0
+FAIL=0
+
+# Parse the audit table: lines starting with | claim_id |
+while IFS='|' read -r _ claim_id claim ref _rest; do
+  claim_id=$(echo "$claim_id" | xargs)
+  ref=$(echo "$ref" | xargs)
+
+  # Skip header rows and empty lines
+  [[ "$claim_id" =~ ^[0-9] ]] || continue
+  [ -z "$ref" ] && continue
+
+  # ref format: "path[:line]" or "test::name" or "evidence:key"
+  if [[ "$ref" == test::* ]]; then
+    test_name="${ref#test::}"
+    if grep -rq "fn $test_name" "$REPO_ROOT/contracts/"; then
+      PASS=$((PASS+1))
+    else
+      echo "FAIL claim $claim_id: test '$test_name' not found in contracts/"
+      FAIL=$((FAIL+1))
+    fi
+  elif [[ "$ref" == evidence:* ]]; then
+    key="${ref#evidence:}"
+    if [ -f "$REPO_ROOT/evidence/run.json" ] && \
+       grep -q "\"$key\"" "$REPO_ROOT/evidence/run.json"; then
+      PASS=$((PASS+1))
+    else
+      echo "FAIL claim $claim_id: evidence key '$key' not found in evidence/run.json"
+      FAIL=$((FAIL+1))
+    fi
+  else
+    # Path reference — strip optional :line suffix
+    path="${ref%%:*}"
+    full="$REPO_ROOT/$path"
+    if [ -e "$full" ]; then
+      PASS=$((PASS+1))
+    else
+      echo "FAIL claim $claim_id: file '$path' not found"
+      FAIL=$((FAIL+1))
+    fi
+  fi
+done < "$AUDIT"
+
+echo "check-claims: $PASS passed, $FAIL failed"
+[ "$FAIL" -eq 0 ] || exit 1
