@@ -80,7 +80,7 @@ deliberately excluded (see the admin-less design section below).
 
 **What is not covered:** the contract cannot guarantee permanent storage. It can only extend to the maximum TTL the network permits. For a vault holding real value, someone (owner, heir, or a keeper bot) must call `bump` or any vault function at least once every ~6 months.
 
-**Code reference:** `EXTEND_TO_LEDGERS = 3_110_400` and `EXTEND_THRESHOLD = 518_400` in `lib.rs`. `bump_vault` is called on every vault-touching function. `bump()` is a public, permissionless extension call.
+**Code reference:** `EXTEND_TO_LEDGERS = 17_280` and `EXTEND_THRESHOLD = 8_640` in `lib.rs`. `bump_vault` is called on every vault-touching function. `bump()` is a public, permissionless extension call. See `docs/design.md` (Storage lifetime section) for the rationale for using 17,280 rather than the network maximum of 3,110,400.
 
 **Test reference:** `test_bump_keeps_vault_readable` advances the ledger sequence by 2,000,000 and verifies the vault is still readable after `bump`.
 

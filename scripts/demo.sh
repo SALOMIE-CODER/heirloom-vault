@@ -112,6 +112,9 @@ for n in owner third_party heir1 heir2 heir3; do
   fund_account "$PK" "$n"
 done
 
+echo "  Waiting 15s for accounts to be visible on the RPC node..."
+sleep 15
+
 TOKEN=$($S contract asset id --asset native --network "$NETWORK" 2>/dev/null)
 echo "  native token: $TOKEN"
 
@@ -122,11 +125,15 @@ echo "============================================================"
 
 echo "  Uploading WASM..."
 UPLOAD_OUT=$($S contract upload --wasm "$WASM" --source owner --network "$NETWORK" 2>&1)
-UPLOAD_HASH=$(extract_hash "$UPLOAD_OUT")
-WASM_HASH_ON=$(echo "$UPLOAD_OUT" | grep -v "^[[:space:]]" | tail -1 | tr -d '[:space:]')
-[ -n "$UPLOAD_HASH" ] || die "No upload tx hash"
-echo "  upload tx: $EXPLORER/$UPLOAD_HASH"
+# If already installed, there is no signing-transaction line; get the hash from the last line.
+UPLOAD_HASH=$(extract_hash "$UPLOAD_OUT" || true)
+WASM_HASH_ON=$(echo "$UPLOAD_OUT" | grep -v "^[[:space:]]" | grep -v "^[ℹ✅❌⚠]" | tail -1 | tr -d '[:space:]')
+# If upload was skipped (already installed), UPLOAD_HASH will be empty; that is fine — the
+# WASM was uploaded by a prior run of the demo and the hash is still valid.
+echo "  upload tx: ${UPLOAD_HASH:-(already installed, no new tx)}"
+[ -n "$UPLOAD_HASH" ] && echo "  link: $EXPLORER/$UPLOAD_HASH"
 echo "  WASM hash on-chain: $WASM_HASH_ON"
+[ -n "$WASM_HASH_ON" ] || die "Could not read WASM hash from upload output: $UPLOAD_OUT"
 
 echo "  Deploying instance..."
 DEPLOY_OUT=$($S contract deploy --wasm-hash "$WASM_HASH_ON" --source owner --network "$NETWORK" 2>&1)
@@ -151,7 +158,7 @@ echo "  result: $INIT2" | head -2
 echo "$INIT2" | grep -q "Error(Contract, #1)" || die "Expected AlreadyInitialized(#1)"
 echo "  PASS: rejected at simulation with AlreadyInitialized"
 
-add_ev '"scenario_1":{"upload_hash":"'"$UPLOAD_HASH"'","deploy_hash":"'"$DEPLOY_HASH"'","init_hash":"'"$INIT_HASH"'","init2_result":"simulation_rejected_AlreadyInitialized_1","contract_id":"'"$CONTRACT"'","wasm_hash_onchain":"'"$WASM_HASH_ON"'"}'
+add_ev '"scenario_1":{"upload_hash":"'"${UPLOAD_HASH:-none_already_installed}"'","deploy_hash":"'"$DEPLOY_HASH"'","init_hash":"'"$INIT_HASH"'","init2_result":"simulation_rejected_AlreadyInitialized_1","contract_id":"'"$CONTRACT"'","wasm_hash_onchain":"'"$WASM_HASH_ON"'"}'
 
 # ---------------------------------------------------------------------------
 echo ""; echo "============================================================"
@@ -255,19 +262,19 @@ echo "============================================================"
 echo "  6a: claim before maturity -> NotMatured(#13)..."
 OUT6A=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source heir1 \
   --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H1" 2>&1; true)
-echo "$OUT6A" | grep -q "Error(Contract, #13)" || die "Expected NotMatured(#13)"
+echo "$OUT6A" | grep -q "Error(Contract, #13)" || die "Expected NotMatured(#13), got: $OUT6A"
 echo "     PASS: simulation_rejected_NotMatured_13"
 
 echo "  6b: withdraw by non-owner -> auth error..."
 OUT6B=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source third_party \
   --network "$NETWORK" -- withdraw --vault_id "$V1" --amount 1 2>&1; true)
-echo "$OUT6B" | grep -qiE "Error|auth" || die "Expected auth error"
+echo "$OUT6B" | grep -qiE "Error|auth" || die "Expected auth error, got: $OUT6B"
 echo "     PASS: simulation_rejected_auth_error"
 
 echo "  6c: deposit of zero -> InvalidAmount(#14)..."
 OUT6C=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source owner \
   --network "$NETWORK" -- deposit --vault_id "$V1" --from "$OWNER" --amount 0 2>&1; true)
-echo "$OUT6C" | grep -q "Error(Contract, #14)" || die "Expected InvalidAmount(#14)"
+echo "$OUT6C" | grep -q "Error(Contract, #14)" || die "Expected InvalidAmount(#14), got: $OUT6C"
 echo "     PASS: simulation_rejected_InvalidAmount_14"
 
 add_ev '"scenario_6":{"claim_before_maturity":"simulation_rejected_NotMatured_13","withdraw_no_auth":"simulation_rejected_auth_error","deposit_zero":"simulation_rejected_InvalidAmount_14"}'
@@ -295,13 +302,14 @@ done
 echo "  Deposit after maturity -> VaultMatured(#12)..."
 OUT7A=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source owner \
   --network "$NETWORK" -- deposit --vault_id "$V1" --from "$OWNER" --amount 1 2>&1; true)
-echo "$OUT7A" | grep -q "Error(Contract, #12)" || die "Expected VaultMatured(#12)"
+echo "$OUT7A" | grep -q "Error(Contract, #12)" || die "Expected VaultMatured(#12), got: $OUT7A"
 echo "  PASS: simulation_rejected_VaultMatured_12"
 
 echo "  Stranger claims -> NotAnHeir(#16)..."
 OUT7B=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source third_party \
   --network "$NETWORK" -- claim --vault_id "$V1" --heir "$THIRD" 2>&1; true)
-echo "$OUT7B" | grep -q "Error(Contract, #16)" || die "Expected NotAnHeir(#16)"
+echo "  raw: $(echo "$OUT7B" | head -2)"
+echo "$OUT7B" | grep -q "Error(Contract, #16)" || die "Expected NotAnHeir(#16), got: $OUT7B"
 echo "  PASS: simulation_rejected_NotAnHeir_16"
 
 add_ev '"scenario_7":{"maturity_timestamp":'"$MATURITY_TS"',"maturity_ledger":'"$MATURITY_LED"',"deposit_after_maturity":"simulation_rejected_VaultMatured_12","stranger_claim":"simulation_rejected_NotAnHeir_16","matured_balance":'"$MATURED_BAL"'}'
@@ -318,15 +326,24 @@ echo "  matured balance: $MATURED_BAL  floors: h1=$FLOOR1 h2=$FLOOR2 h3=$FLOOR3"
 echo "  heir3 (last) will receive remainder"
 
 C2_OUT=$($S contract invoke --contract-id "$CONTRACT" --source heir2 \
-  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H2" 2>&1)
+  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H2" 2>&1 || true)
+[ -n "$C2_OUT" ] && echo "  heir2 output: $(echo "$C2_OUT" | head -2)"
+echo "$C2_OUT" | grep -qiE "Signing|submitted" || die "heir2 claim did not submit: $C2_OUT"
 C2_HASH=$(extract_hash "$C2_OUT")
 echo "  heir2 claim tx: $EXPLORER/$C2_HASH"
 V1S=$(read_vault "$CONTRACT" "$V1"); BAL_C2=$(jq_field "$V1S" "['balance']")
 PAID2=$((MATURED_BAL - BAL_C2))
 echo "  heir2 received $PAID2  vault balance now $BAL_C2"
 
+echo "  Double claim by heir2 (before heir3 has claimed) -> AlreadyClaimed(#17)..."
+DC=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source heir2 \
+  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H2" 2>&1; true)
+echo "$DC" | grep -q "Error(Contract, #17)" || die "Expected AlreadyClaimed(#17), got: $DC"
+echo "  PASS: simulation_rejected_AlreadyClaimed_17"
+
 C1_OUT=$($S contract invoke --contract-id "$CONTRACT" --source heir1 \
-  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H1" 2>&1)
+  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H1" 2>&1 || true)
+echo "$C1_OUT" | grep -qiE "Signing|submitted" || die "heir1 claim did not submit: $C1_OUT"
 C1_HASH=$(extract_hash "$C1_OUT")
 echo "  heir1 claim tx: $EXPLORER/$C1_HASH"
 V1S=$(read_vault "$CONTRACT" "$V1"); BAL_C1=$(jq_field "$V1S" "['balance']")
@@ -334,7 +351,8 @@ PAID1=$((BAL_C2 - BAL_C1))
 echo "  heir1 received $PAID1  vault balance now $BAL_C1"
 
 C3_OUT=$($S contract invoke --contract-id "$CONTRACT" --source heir3 \
-  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H3" 2>&1)
+  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H3" 2>&1 || true)
+echo "$C3_OUT" | grep -qiE "Signing|submitted" || die "heir3 claim did not submit: $C3_OUT"
 C3_HASH=$(extract_hash "$C3_OUT")
 echo "  heir3 claim tx: $EXPLORER/$C3_HASH"
 V1S=$(read_vault "$CONTRACT" "$V1"); BAL_FINAL=$(jq_field "$V1S" "['balance']")
@@ -351,12 +369,6 @@ STATUS1=$($S contract invoke --contract-id "$CONTRACT" --source owner \
   --network "$NETWORK" --send no -- status --vault_id "$V1" 2>/dev/null | tail -1 | tr -d '"')
 [ "$STATUS1" = "Settled" ] || die "Expected Settled, got $STATUS1"
 echo "  status: $STATUS1  PASS"
-
-echo "  Double claim -> AlreadyClaimed(#17)..."
-DC=$(set +e; $S contract invoke --contract-id "$CONTRACT" --source heir1 \
-  --network "$NETWORK" -- claim --vault_id "$V1" --heir "$H1" 2>&1; true)
-echo "$DC" | grep -q "Error(Contract, #17)" || die "Expected AlreadyClaimed(#17)"
-echo "  PASS"
 
 add_ev '"scenario_8":{"claim_order":["heir2","heir1","heir3"],"matured_balance":'"$MATURED_BAL"',"claim2_hash":"'"$C2_HASH"'","claim1_hash":"'"$C1_HASH"'","claim3_hash":"'"$C3_HASH"'","paid_heir2":'"$PAID2"',"paid_heir1":'"$PAID1"',"paid_heir3":'"$PAID3"',"total_paid":'"$TOTAL"',"final_vault_balance":'"$BAL_FINAL"',"status":"'"$STATUS1"'","double_claim":"simulation_rejected_AlreadyClaimed_17"}'
 
@@ -413,8 +425,9 @@ echo "============================================================"
 
 LED=$(latest_ledger)
 BUMP_OUT=$($S contract invoke --contract-id "$CONTRACT" --source owner \
-  --network "$NETWORK" -- bump --vault_id "$V1" 2>&1)
+  --network "$NETWORK" --send yes -- bump --vault_id "$V1" 2>&1)
 BUMP_HASH=$(extract_hash "$BUMP_OUT")
+[ -n "$BUMP_HASH" ] || die "No bump tx hash. Output: $BUMP_OUT"
 echo "  bump tx: $EXPLORER/$BUMP_HASH"
 
 BUMP_LED=$(rpc getTransaction '{"hash":"'"$BUMP_HASH"'"}' | \

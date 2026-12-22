@@ -31,7 +31,10 @@ fn load_evidence() -> Option<Value> {
     }
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("cannot read evidence/run.json: {e}"));
-    Some(serde_json::from_str(&text).unwrap_or_else(|e| panic!("cannot parse evidence/run.json: {e}")))
+    Some(
+        serde_json::from_str(&text)
+            .unwrap_or_else(|e| panic!("cannot parse evidence/run.json: {e}")),
+    )
 }
 
 fn is_valid_hash(s: &str) -> bool {
@@ -44,7 +47,12 @@ fn collect_hashes<'a>(val: &'a Value, out: &mut Vec<(&'a str, &'a str)>, _parent
             for (k, v) in map {
                 let key: &str = k.as_str();
                 if (key.ends_with("_hash") || key == "hash") && v.is_string() {
-                    out.push((key, v.as_str().unwrap()));
+                    let s = v.as_str().unwrap();
+                    // upload_hash may be "none_already_installed" when re-running and the
+                    // WASM was already on-chain from a prior run. Skip it in hash validation.
+                    if !s.starts_with("none_") {
+                        out.push((key, s));
+                    }
                 } else {
                     collect_hashes(v, out, key);
                 }
@@ -61,7 +69,10 @@ fn collect_hashes<'a>(val: &'a Value, out: &mut Vec<(&'a str, &'a str)>, _parent
 
 #[test]
 fn all_required_scenario_keys_present() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
     let scenarios = ev["scenarios"]
         .as_object()
         .expect("scenarios must be object");
@@ -84,7 +95,10 @@ fn all_required_scenario_keys_present() {
 
 #[test]
 fn all_hashes_are_valid_hex() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
     let mut hashes = Vec::new();
     collect_hashes(&ev, &mut hashes, "root");
     assert!(!hashes.is_empty(), "No hash fields found");
@@ -103,7 +117,10 @@ fn all_hashes_are_valid_hex() {
 
 #[test]
 fn rounding_sums_to_matured_balance() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
     let s8 = &ev["scenarios"]["scenario_8"];
 
     let matured: i64 = s8["matured_balance"].as_i64().expect("matured_balance");
@@ -155,7 +172,10 @@ fn rounding_sums_to_matured_balance() {
 
 #[test]
 fn failure_modes_recorded_correctly() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
 
     // Scenario 1: second init AlreadyInitialized
     let init2 = ev["scenarios"]["scenario_1"]["init2_result"]
@@ -212,7 +232,10 @@ fn failure_modes_recorded_correctly() {
 
 #[test]
 fn network_passphrase_is_testnet() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
     assert_eq!(
         ev["network_passphrase"].as_str().unwrap_or(""),
         "Test SDF Network ; September 2015"
@@ -222,7 +245,10 @@ fn network_passphrase_is_testnet() {
 
 #[test]
 fn contract_id_is_valid_strkey() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
     let cid = ev["contract_id"].as_str().expect("contract_id");
     assert!(cid.starts_with('C'), "contract_id must start with C: {cid}");
     assert_eq!(cid.len(), 56, "contract_id must be 56 chars: {cid}");
@@ -235,7 +261,10 @@ fn contract_id_is_valid_strkey() {
 
 #[test]
 fn heartbeat_deadline_advanced() {
-    let ev = match load_evidence() { Some(v) => v, None => return };
+    let ev = match load_evidence() {
+        Some(v) => v,
+        None => return,
+    };
     let s4 = &ev["scenarios"]["scenario_4"];
     let before: i64 = s4["deadline_before"].as_i64().expect("deadline_before");
     let after: i64 = s4["deadline_after"].as_i64().expect("deadline_after");
