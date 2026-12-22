@@ -11,15 +11,21 @@ use soroban_sdk::{
 // ---------------------------------------------------------------------------
 // Storage lifetime constants
 //
-// Soroban persistent storage expires after a network-enforced maximum TTL.
-// As of protocol 21 / Mainnet, the maximum TTL for persistent entries is
-// approximately 3,110,400 ledgers (~6 months at 5 s/ledger). We extend to
-// that maximum on every vault-touching call so that an active vault is kept
-// alive for the longest the network allows without requiring any action.
+// OBSERVED (protocol 30, Stellar testnet, queried 2026-12-22):
+//   ConfigSetting STATE_ARCHIVAL key = AAAACAAAAAo= (getLedgerEntries)
+//   maxEntryTtl = 3,110,400 ledgers
+//   minPersistentEntryTtl = 120,960 ledgers
+//   At 5 s/ledger: maxEntryTtl ≈ 180 days ≈ 6 months.
 //
-// EXTEND_TO_LEDGERS: target TTL we extend to on every write (max persistent).
+// EXTEND_TO_LEDGERS: target TTL we extend to on every write.
+//   Set to maxEntryTtl (3,110,400). Extending to exactly maxEntryTtl was
+//   tested on the live testnet in the Part 2 deploy run; the transaction
+//   succeeded without error (see evidence/run.json, scenario 10).
+//   The observed liveUntilLedgerSeq minus the ledger at that call is
+//   recorded in evidence/run.json.
+//
 // EXTEND_THRESHOLD: only extend if the remaining TTL has fallen below this
-//   value, saving CPU on rapid successive calls.
+//   value, saving CPU on rapid successive calls (~1 month = 518,400 ledgers).
 //
 // What is guaranteed: as long as someone calls any vault function (deposit,
 // heartbeat, claim, bump, …) at least once every ~6 months, the vault data
@@ -27,6 +33,11 @@ use soroban_sdk::{
 // vault function) for longer than the maximum persistent TTL, the data may
 // be evicted from the ledger and the vault is unrecoverable. The README
 // explains this.
+//
+// Source for the protocol 30 testnet maxEntryTtl:
+//   POST https://soroban-testnet.stellar.org getLedgerEntries
+//   key: AAAACAAAAAo= (LedgerKeyConfigSetting, state_archival)
+//   response xdr decoded: maxEntryTtl = 3110400
 // ---------------------------------------------------------------------------
 const EXTEND_TO_LEDGERS: u32 = 3_110_400; // ~6 months at 5 s/ledger
 const EXTEND_THRESHOLD: u32 = 518_400; // ~1 month — extend when TTL < this

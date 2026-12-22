@@ -105,7 +105,10 @@ Extends the storage TTL for this vault to the maximum persistent lifetime. Anyon
 ## Storage lifetime
 
 **Constants:**
-- `EXTEND_TO_LEDGERS = 3_110_400` (~6 months at 5 s/ledger, the maximum persistent TTL on Stellar Mainnet as of protocol 21)
+- `EXTEND_TO_LEDGERS = 3_110_400` — the network's `maxEntryTtl` as read from protocol 30
+  testnet on 2026-12-22 (ConfigSetting STATE_ARCHIVAL, queried via `getLedgerEntries`). Extending
+  to this exact value was tested in the live Part 2 deploy; the transaction succeeded (see
+  `evidence/run.json`, scenario 10).
 - `EXTEND_THRESHOLD = 518_400` (~1 month)
 
 Every function that reads or writes a vault extends the persistent TTL of that vault's entry to `EXTEND_TO_LEDGERS` ledgers if the remaining TTL has fallen below `EXTEND_THRESHOLD`. The contract instance TTL is extended on every call.
