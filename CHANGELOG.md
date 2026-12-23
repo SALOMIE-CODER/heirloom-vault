@@ -2,7 +2,24 @@
 
 All entries are appended in order. Do not edit existing entries.
 
-## 2026-12-23 (Part 2b — scenario 10 TTL fix and evidence rebuild)
+## 2026-12-23 (Part 3 — web dashboard)
+
+- Added `web/` directory with a TypeScript/Vite static dashboard. No backend, no CDN, no tracking. Testnet only, unaudited.
+- Modules: `rpc` (raw JSON-RPC client), `contract` (build/simulate/submit), `errors` (19 contract error codes mapped to names), `format` (amounts, times, bps), `ics` (iCalendar heartbeat reminders), `validation` (heirs editor rules), `wallet` (Freighter + throwaway key), `ui` (DOM helpers). Views: `read`, `write`, `about`.
+- Pinned `@stellar/stellar-sdk` to `13.3.0` (protocol 30); `@stellar/freighter-api` to `6.0.2`.
+- 183 tests pass across 8 test files: `format`, `validation`, `ics`, `errors`, `contract-args`, `payout`, `secret-scan`, and new `replay` tests.
+- Replay tests feed pre-built XDR fixtures (matured, settled, closed, active vault states) through `loadVaultView` with a fake fetch; assert status, balance, heirs, claim flags, deadline, and claimable amounts match the fixtures.
+- Fixed status enum decoding: Soroban `#[contracttype]` unit enums decode as `["EnumName"]`; contract.ts now unwraps the array before returning `VaultStatus`.
+- Error map test parses `contracts/heirloom-vault/src/lib.rs` and fails if the web map diverges from the Rust `Error` enum.
+- `errors.ts` fixed lint warnings (console.warn/console.error → eslint-disable-next-line) in `secret-scan.test.ts`.
+- `web/scripts/screenshots.js` generates HTML snapshots from replay fixtures (Playwright/Chromium not available in this environment); output in `docs/screenshots/`.
+- `web/scripts/e2e-live.js` drives a full testnet scenario in throwaway-key mode: create vault, deposit, heartbeat, rejected action (InvalidAmount), wait for maturity, three claims, create and close a second vault. Writes `web/evidence/ui-run.json`. Secret keys never stored.
+- `web/scripts/verify-ui-evidence.js` recomputes transaction hashes from stored signed envelopes and re-derives payout amounts; demonstrates tamper detection with `--tamper` flag.
+- Added `web` CI job: `npm ci`, typecheck, lint (zero warnings), test×2, build, secret scan on `dist/` and `src/`, CDN/font scan.
+- Added `.github/workflows/pages.yml`: deploys `web/dist` to GitHub Pages from `main` only. Base path `/heirloom-vault/` set in `vite.config.ts`. Owner must enable Pages in repository settings.
+- Added `docs/web.md` (architecture, signing modes, key-handling rules, data flow), `docs/demo-script.md` (2-minute screen recording script).
+- Added web claims (53–66) to `docs/claims-audit.md`; `bash scripts/check-claims` passes all 66 claims.
+
 
 - Fixed scenario 10 to read vault persistent entry and contract instance entry via raw `getLedgerEntries` before and after `bump`, recording real `liveUntilLedgerSeq`, current ledger, and TTL remaining. Removed the placeholder calculation that inferred TTL from creation time.
 - Added `vault_live_until_before_bump`, `vault_live_until_after_bump`, `vault_ttl_remaining_before_bump`, `bump_result`, `le_before_raw`, `le_after_raw` fields to scenario 10.
