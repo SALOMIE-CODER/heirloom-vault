@@ -58,6 +58,16 @@ The table uses these reference formats:
 | 45 | get_vault, status, claimable extend storage TTL | docs/design.md |
 | 46 | Cargo.lock is committed for reproducible builds | Cargo.lock |
 | 47 | Vault 1 matured balance is odd and not divisible by 10,000; last claimer receives rounding remainder | evidence:scenario_8 |
+| 48 | UI live run evidence stores fee_charged decoded from resultXdr for every transaction | web/evidence/ui-run.json |
+| 49 | UI live run claim payouts (333/333/335) sum to matured balance (1001) | web/evidence/ui-run.json |
+| 50 | verify:ui re-derives payouts from vault state and asserts sum equals matured balance | web/scripts/verify-ui-evidence.js |
+| 51 | verify:ui detects a one-byte mutation of a signed envelope (--tamper-envelope) | web/scripts/verify-ui-evidence.js |
+| 52 | verify:ui detects a one-stroops change to a stored payout (--tamper-payout) | web/scripts/verify-ui-evidence.js |
+| 53 | Real PNG screenshots captured by Playwright Chromium (not HTML fragments) in docs/screenshots/ | docs/screenshots/ |
+| 54 | Browser test loads vault 1 using only keyboard (Tab/Enter) | docs/browser-run-evidence.json |
+| 55 | Browser test: form rejects load when vault id is empty | docs/browser-run-evidence.json |
+| 56 | Replay active-vault fixture uses real deadline 1798028103 from ui-run.json heartbeat | web/src/test-fixtures/rpc-responses.ts |
+| 57 | No fixture deadline is more than one year from its recorded ledger close time | web/src/__tests__/replay.test.ts |
 | 48 | AlreadyClaimed is recorded while another heir is still pending | evidence:scenario_8 |
 | 49 | AlreadySettled is recorded after all heirs have claimed | evidence:scenario_8 |
 | 50 | TTL probe confirmed create_vault at maxEntryTtl (3,110,400) succeeds on testnet | evidence/ttl-probe.json |

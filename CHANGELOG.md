@@ -53,6 +53,20 @@ All entries are appended in order. Do not edit existing entries.
 - Updated README with live contract id, transaction hashes, explorer links, and "How to run" section.
 - Fixed `verify-evidence` tests to skip gracefully when `evidence/run.json` is absent.
 
+## 2026-12-23 (Part 4 — final audit)
+
+- Replaced four HTML "screenshots" in `docs/screenshots/` with real PNG screenshots captured by Playwright Chromium from the built site at desktop (1280×800) and phone (390×844) in light and dark colour schemes.
+- Added `web/scripts/browser-run.js` and `npm run e2e:browser`: real headless-browser test using Playwright that serves the built site, loads live vaults from the testnet, and screenshots all required states.
+- Removed non-standard `allowScripts` block from `web/package.json`; removed invalid `.npmrc` with `install-scripts` setting.
+- Removed dead `web/scripts/screenshots.js` (generated HTML fragments, never used Playwright).
+- Decoded fee and payout data from stored XDR into `web/evidence/ui-run.json`: every transaction now carries `fee_charged` (stroops) and `fee_charged_xlm`; every claim carries `payout_stroops`, `payout_heir`, `remaining_balance_after`, `vault_matured_balance`, `vault_bps`, and `is_last_claimer`.
+- Extended `web/scripts/verify-ui-evidence.js`: now decodes fee from `resultXdr`, decodes claim amounts from `contractEventsXdr`, re-derives each payout from vault state, asserts all three payouts sum to the matured balance, and proves tamper detection with `--tamper-envelope` and `--tamper-payout`.
+- Replaced the invented `activeVaultXdr` fixture (deadline 9999999999) with real data from `evidence/ui-run.json` vault 2 (deadline 1798028103 = heartbeat_time + 30s). Updated replay tests to match the real values: balance 1001, deadline 1798028103, heirs 3333/3333/3334 bps, payout amounts 333/333/335.
+- Added four new replay tests: deadline matches recorded value, three heirs with recorded bps, heirs match recorded addresses, claimable amounts match floor arithmetic.
+- Added four deadline-sanity tests: every fixture deadline is within one year of its recorded ledger close time.
+- Updated `getLedgersResponse` in replay test to use the real heartbeat ledger close time (1798028073).
+- Total tests: 191 (up from 183).
+
 ## 2026-12-22 (Part A — fixes)
 
 - A1: Committed `Cargo.lock`; removed it from `.gitignore` for reproducible builds.

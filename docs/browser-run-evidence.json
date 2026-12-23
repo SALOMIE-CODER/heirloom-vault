@@ -1,0 +1,99 @@
+{
+  "run_time": "2026-12-23T13:10:08.154Z",
+  "elapsed_seconds": 97.1,
+  "screenshots": [
+    {
+      "file": "read-form-desktop-light.png",
+      "description": "read form, desktop, light"
+    },
+    {
+      "file": "read-form-desktop-dark.png",
+      "description": "read form, desktop, dark"
+    },
+    {
+      "file": "settled-vault-desktop-light.png",
+      "description": "settled vault (all heirs claimed), desktop, light"
+    },
+    {
+      "file": "settled-vault-desktop-dark.png",
+      "description": "settled vault, desktop, dark"
+    },
+    {
+      "file": "matured-vault-desktop-light.png",
+      "description": "matured vault (deadline passed, unclaimed), desktop, light"
+    },
+    {
+      "file": "active-vault-countdown-desktop-light.png",
+      "description": "vault 2 from ui-run (countdown state), desktop, light"
+    },
+    {
+      "file": "active-vault-countdown-2-desktop-light.png",
+      "description": "vault 2 countdown second capture (3s later), desktop, light"
+    },
+    {
+      "file": "active-vault-countdown-desktop-dark.png",
+      "description": "vault 2 countdown, desktop, dark"
+    },
+    {
+      "file": "error-state-desktop-light.png",
+      "description": "error state (vault 99999 not found), desktop, light"
+    },
+    {
+      "file": "write-view-desktop-light.png",
+      "description": "write view (create/deposit/heartbeat), desktop, light"
+    },
+    {
+      "file": "about-page-desktop-light.png",
+      "description": "about page, desktop, light"
+    },
+    {
+      "file": "read-form-phone-light.png",
+      "description": "read form, phone, light"
+    },
+    {
+      "file": "read-form-phone-dark.png",
+      "description": "read form, phone, dark"
+    },
+    {
+      "file": "settled-vault-phone-light.png",
+      "description": "settled vault, phone, light"
+    },
+    {
+      "file": "active-vault-countdown-phone-light.png",
+      "description": "vault 2 countdown, phone, light"
+    },
+    {
+      "file": "active-vault-countdown-phone-dark.png",
+      "description": "vault 2 countdown, phone, dark"
+    },
+    {
+      "file": "error-state-phone-light.png",
+      "description": "error state, phone, light"
+    },
+    {
+      "file": "about-page-phone-light.png",
+      "description": "about page, phone, light"
+    }
+  ],
+  "countdown": {
+    "first": null,
+    "second": null,
+    "intervalMs": 3000
+  },
+  "assertions": [
+    {
+      "pass": true,
+      "message": "error state: an error element is visible after loading a non-existent vault"
+    },
+    {
+      "pass": true,
+      "message": "keyboard test 1: vault 1 loaded using only Tab/Enter keyboard navigation"
+    },
+    {
+      "pass": true,
+      "message": "keyboard test 2: form does not load a vault when vault id is empty"
+    }
+  ],
+  "assertion_failures": 0,
+  "screenshots_dir": "docs/screenshots/"
+}
