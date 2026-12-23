@@ -100,7 +100,7 @@ Drives the built site against the live testnet using only clicks, typing, and
 keyboard. Creates a new vault (funds a throwaway key via the page's friendbot
 button), captures a live countdown (two screenshots 3.5 s apart whose values
 differ), downloads the `.ics` calendar file, claims with all three heir keys in
-non-trivial order, and closes a second vault. Takes 4–6 minutes depending on
+non-trivial order, and closes a second vault. Takes 3–5 minutes depending on
 testnet latency.
 
 Writes `web/evidence/browser-run.json` and 22 full-page PNG screenshots to

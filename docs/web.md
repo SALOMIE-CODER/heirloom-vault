@@ -128,10 +128,19 @@ extend storage TTL when sent as real transactions. The dashboard only simulates
 them, so TTL is **not** extended by reads. The About page says so. Use the
 **Bump** write action to extend TTL explicitly.
 
+## Envelope capture and `envelope_source`
+
+Every transaction in `web/evidence/browser-run.json` carries an `envelope_source` field:
+
+- `page_traffic` — the signed XDR envelope was captured from the page's own network calls via Playwright route interception. The envelope is matched to the confirmed hash at record time (`hash(xdr) == reported_hash`), not only in the verifier.
+- `fetched_from_network_by_hash` — the page-traffic envelope was not found (the transaction was submitted from Node, not through the browser page, or the route interceptor missed it). The envelope was fetched from the testnet `getTransaction` response using the confirmed hash. The verifier re-derives the hash from the XDR the same way regardless of source.
+
+Transactions submitted from Node (heir claims and depositor2 deposit) are marked `fetched_from_network_by_hash` with an `envelope_note` explaining why. All other transactions (create, deposit by owner, heartbeat, create_vault_2, close_vault_2) are `page_traffic`.
+
 ## Limits and known gaps
 
 - **Freighter not driven.** The browser-flow run (`e2e:browser:flow`) uses the throwaway key mode throughout. Freighter cannot be automated without a CI-controllable browser extension.
-- **Claim signing for the browser flow.** The `claim` function requires the heir to be both source account and auth signer. The page's throwaway key lives in an ES module closure that cannot be replaced from outside the bundle. The `e2e:browser:flow` script therefore submits claim transactions from Node using the heir keypairs directly, then loads the settled vault in the read view to verify and screenshot the result. The claim form is filled and shown on screen before each submit. This is documented in `web/evidence/browser-run.json`.
+- **Claim signing for the browser flow.** The `claim` function requires the heir to be both source account and auth signer. The page's throwaway key lives in an ES module closure that cannot be replaced from outside the bundle. The `e2e:browser:flow` script therefore submits claim transactions from Node using the heir keypairs directly, then loads the settled vault in the read view to verify and screenshot the result. This is documented in `web/evidence/browser-run.json` via `envelope_source: "fetched_from_network_by_hash"` and `envelope_note`.
 - The site uses no CDN fonts or scripts. All fonts are system fonts.
 - The bundle is not code-split (the Stellar SDK is ~1 MB). Chunk-size warnings appear during build; they are informational only and do not fail CI.
 - The site is a single HTML file with no server-side routing. GitHub Pages can serve it at the base path configured in `vite.config.ts`.

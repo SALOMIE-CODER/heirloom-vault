@@ -66,7 +66,7 @@ All hashes are from `evidence/run.json`. Each hash is re-derived from its stored
 |---|---|
 | `evidence/run.json` | Full contract demo run: 10 scenarios, all transaction hashes, envelopes, raw RPC responses, decoded fees and payouts |
 | `evidence/ttl-probe.json` | TTL cost probe: four `EXTEND_TO_LEDGERS` values, simulate and ledger fees |
-| `web/evidence/browser-run.json` | Click-driven browser-flow run: 8 transactions (create, deposit ×2, heartbeat, claim ×3, create+close), fees decoded from `resultXdr`, payouts decoded from `claim_made` events, live countdown captures, `.ics` file evidence |
+| `web/evidence/browser-run.json` | Click-driven browser-flow run: 9 transactions (create, deposit ×2, heartbeat, claim ×3, create_vault_2, close_vault_2), fees decoded from `resultXdr`, payouts decoded from `claim_made` events, live countdown captures, `.ics` file evidence |
 | `web/evidence/ui-run.json` | Module-level UI run (not the page): 9 transactions; kept as supplementary evidence |
 | `web/evidence/vault-reminder.ics` | Calendar reminder downloaded from the page during the browser-flow run |
 | `docs/live-proof.md` | Human-readable summary of `evidence/run.json` |
