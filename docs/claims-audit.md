@@ -91,7 +91,7 @@ The table uses these reference formats:
 | 78 | Payout arithmetic re-derived from evidence payouts | web/src/__tests__/payout.test.ts |
 | 79 | Stellar SDK pinned to 13.3.0 (supports protocol 30) | web/package.json |
 | 80 | Web CI job: install, typecheck, lint, test×2, build, secret scan | .github/workflows/ci.yml |
-| 81 | GitHub Pages deployment from main only, base path /heirloom-vault/ | .github/workflows/pages.yml |
+| 81 | GitHub Pages deployment from main only, base path /heirloom-vault/ — live at https://salomie-coder.github.io/heirloom-vault/ | .github/workflows/pages.yml |
 | 82 | "Use an existing testnet key" mode: secret lives in memory only, field cleared on connect, disconnect clears it | web/src/wallet.ts |
 | 83 | Existing key: secret never in localStorage, sessionStorage, cookie, console, or DOM after connect | web/src/__tests__/wallet-existing-key.test.ts |
 | 84 | Existing key: bad-key error message does not echo the input value | web/src/__tests__/wallet-existing-key.test.ts |

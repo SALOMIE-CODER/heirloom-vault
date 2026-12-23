@@ -6,13 +6,11 @@ A Soroban smart contract that holds a Stellar asset for its owner and distribute
 
 ![Active vault with live countdown — desktop light](docs/screenshots/active-vault-countdown-desktop-light.png)
 
-Hosted dashboard (after GitHub Pages is enabled — see note below):  
-`https://<owner>.github.io/heirloom-vault/`
+Hosted dashboard: <https://salomie-coder.github.io/heirloom-vault/>
 
 > **GitHub Pages note:** The Pages deployment workflow (`.github/workflows/pages.yml`)
-> deploys `web/dist` from `main` only. The repository owner must first enable
-> Pages in the repository settings (Settings → Pages → Source: GitHub Actions).
-> The hosted URL will be added to this README after the owner confirms it works.
+> deploys `web/dist` from `main` only. Pages must be enabled in the repository
+> settings (Settings → Pages → Source: GitHub Actions).
 
 ## Try it
 
