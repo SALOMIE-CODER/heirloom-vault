@@ -83,19 +83,19 @@ async function rpcCall(method, params) {
 }
 
 async function getLatestLedger() {
-  return rpcCall("getLatestLedger", []);
+  return rpcCall("getLatestLedger", {});
 }
 
 async function simulateTx(txXdr) {
-  return rpcCall("simulateTransaction", [{ transaction: txXdr }]);
+  return rpcCall("simulateTransaction", { transaction: txXdr });
 }
 
 async function sendTx(txXdr) {
-  return rpcCall("sendTransaction", [{ transaction: txXdr }]);
+  return rpcCall("sendTransaction", { transaction: txXdr });
 }
 
 async function getTx(hash) {
-  return rpcCall("getTransaction", [{ hash }]);
+  return rpcCall("getTransaction", { hash });
 }
 
 async function pollTx(hash, timeoutMs = 90_000) {

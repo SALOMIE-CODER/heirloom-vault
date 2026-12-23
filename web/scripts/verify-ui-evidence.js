@@ -21,7 +21,7 @@ import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { createHash } from "crypto";
-import { xdr, hash as stellarHash } from "@stellar/stellar-sdk";
+import { TransactionBuilder, Networks } from "@stellar/stellar-sdk";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -46,6 +46,8 @@ if (!existsSync(EVIDENCE_FILE)) {
 }
 
 const evidence = JSON.parse(readFileSync(EVIDENCE_FILE, "utf-8"));
+const NETWORK_PASSPHRASE =
+  evidence.network_passphrase ?? Networks.TESTNET;
 
 console.log("=== Heirloom Vault UI Run Evidence Verifier ===");
 console.log(`Contract: ${evidence.contract_id}`);
@@ -67,74 +69,50 @@ console.log("");
 
 let failures = 0;
 
+/**
+ * Compute the Stellar transaction hash from a signed XDR envelope string.
+ * Uses TransactionBuilder.fromXDR to parse, then calls .hash() which implements
+ * SHA-256(network_id || envelope_type_bytes || transaction_bytes).
+ */
+function computeTxHash(signedXdrBase64, networkPassphrase) {
+  const tx = TransactionBuilder.fromXDR(signedXdrBase64, networkPassphrase);
+  return tx.hash().toString("hex");
+}
+
 for (const tx of transactions) {
   const scenario = tx.scenario ?? "(unnamed)";
-  let signedXdr = tx.signed_envelope_xdr;
 
-  // --tamper: mutate one byte of the first transaction's XDR
-  if (TAMPER && tx === transactions[0]) {
+  // Skip records without a hash (e.g. rejected simulations)
+  if (!tx.hash) {
+    if (tx.error) {
+      pass(`[${scenario}] no hash (rejected at simulation: ${tx.error_name ?? tx.error.slice(0, 60)})`);
+    } else {
+      console.log(`  [${scenario}] skipped (no hash field)`);
+    }
+    continue;
+  }
+
+  let signedXdr = tx.signed_envelope_xdr;
+  if (!signedXdr) {
+    console.error(`  [${scenario}] FAIL: missing signed_envelope_xdr`);
+    failures++;
+    continue;
+  }
+
+  // --tamper: mutate one byte of the first signed XDR
+  if (TAMPER && tx === transactions.find((t) => t.hash)) {
     const buf = Buffer.from(signedXdr, "base64");
-    // Flip one bit in the middle of the buffer
     const idx = Math.floor(buf.length / 2);
     buf[idx] = buf[idx] ^ 0x01;
     signedXdr = buf.toString("base64");
-    console.log(
-      `  [tamper] Mutated byte ${idx} of first transaction XDR`
-    );
+    console.log(`  [tamper] Mutated byte ${idx} of "${scenario}" XDR`);
   }
 
-  // 1. Recompute the hash from the signed envelope
   let computedHash;
   try {
-    const envelopeBytes = Buffer.from(signedXdr, "base64");
-    // The transaction hash is SHA-256 of network-id XOR transaction envelope
-    // stellarHash computes SHA-256(network-id || envelope)
-    // We use the SDK's hash utility:
-    const txFromXdr = xdr.TransactionEnvelope.fromXDR(envelopeBytes);
-    // Extract the raw transaction bytes for hashing:
-    // hash = SHA-256(network-id || '\0' || transaction-xdr)
-    // The Stellar SDK provides this via Transaction.hash() but we do it manually
-    // using the network passphrase from the evidence
-    const networkPassphrase = evidence.network_passphrase ?? "Test SDF Network ; September 2015";
-    const networkHash = createHash("sha256").update(networkPassphrase).digest();
-    // transaction hash preimage = network hash || \0 || envelope type (0) || tx bytes
-    // For a TransactionV1 envelope:
-    const hashPreimage = xdr.HashIdPreimage.envelopeTypeTx(
-      new xdr.HashIdPreimageSorobanAuthorization({
-        networkId: networkHash,
-        nonce: xdr.Int64.fromString("0"),
-        signatureExpirationLedger: 0,
-        invocation: xdr.SorobanAuthorizedInvocation.sorobanAuthorizedFunctionTypeCreateContractV2HostFn(
-          new xdr.CreateContractV2Args({
-            contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
-              new xdr.ContractIdPreimageFromAddress({
-                address: xdr.ScAddress.scAddressTypeAccount(
-                  xdr.PublicKey.publicKeyTypeEd25519(Buffer.alloc(32))
-                ),
-                salt: Buffer.alloc(32),
-              })
-            ),
-            executable: xdr.ContractExecutable.contractExecutableWasm(Buffer.alloc(32)),
-            constructorArgs: [],
-          })
-        ),
-      })
-    );
-    void hashPreimage; // Not used — using simpler approach below
-
-    // Simpler: use the Stellar SDK TransactionEnvelope hash
-    // The hash of a transaction is SHA-256(hash_id_preimage)
-    // where hash_id_preimage = envelopeTypeTransaction || transaction bytes
-    const preimage = xdr.HashIdPreimage.envelopeTypeTx(
-      txFromXdr.v1().tx()
-    );
-    computedHash = createHash("sha256")
-      .update(preimage.toXDR())
-      .digest("hex");
+    computedHash = computeTxHash(signedXdr, NETWORK_PASSPHRASE);
   } catch (e) {
-    console.error(
-      `  [${scenario}] FAIL: could not parse signed XDR: ${e.message}`
-    );
+    console.error(`  [${scenario}] FAIL: could not parse signed XDR: ${e.message}`);
     failures++;
     continue;
   }
@@ -148,7 +126,7 @@ for (const tx of transactions) {
     pass(`[${scenario}] hash ${tx.hash.slice(0, 16)}… ✓`);
   }
 
-  // 2. Check no secret key fields
+  // Check no secret key in this record
   const txStr = JSON.stringify(tx);
   if (/S[A-Z2-7]{55}/.test(txStr)) {
     console.error(`  [${scenario}] FAIL: secret key pattern found in evidence record`);
@@ -158,43 +136,54 @@ for (const tx of transactions) {
 
 console.log("");
 
-// 3. Verify payout re-derivation for claim transactions
-const claimTxs = transactions.filter((tx) => tx.scenario?.includes("claim"));
+// Re-derive payout amounts for claim transactions
+const claimTxs = transactions.filter((tx) => tx.scenario?.startsWith("claim_"));
 if (claimTxs.length > 0) {
   console.log(`Re-deriving ${claimTxs.length} claim payout(s)...`);
   for (const tx of claimTxs) {
-    if (tx.payout_stroops !== undefined && tx.vault_matured_balance !== undefined && tx.vault_bps !== undefined) {
+    if (
+      tx.payout_stroops !== undefined &&
+      tx.vault_matured_balance !== undefined &&
+      tx.vault_bps !== undefined
+    ) {
       const maturedBal = BigInt(tx.vault_matured_balance);
       const bps = Number(tx.vault_bps);
       const isLast = Boolean(tx.is_last_claimer);
-      const remainingBefore = BigInt(tx.vault_balance_before ?? tx.vault_matured_balance);
-
-      let expectedPayout;
-      if (isLast) {
-        expectedPayout = remainingBefore;
-      } else {
-        expectedPayout = (maturedBal * BigInt(bps)) / 10_000n;
-      }
+      const remainingBefore = BigInt(
+        tx.vault_balance_before ?? tx.vault_matured_balance
+      );
+      const expectedPayout = isLast
+        ? remainingBefore
+        : (maturedBal * BigInt(bps)) / 10_000n;
 
       if (expectedPayout === BigInt(tx.payout_stroops)) {
-        pass(`[${tx.scenario}] payout re-derived: ${expectedPayout} stroops ✓`);
+        pass(
+          `[${tx.scenario}] payout re-derived: ${expectedPayout} stroops ✓`
+        );
       } else {
         console.error(
-          `  [${tx.scenario}] FAIL payout mismatch: expected ${expectedPayout}, stored ${tx.payout_stroops}`
+          `  [${tx.scenario}] FAIL payout: expected ${expectedPayout}, stored ${tx.payout_stroops}`
         );
         failures++;
       }
+    } else {
+      // No payout data stored (the e2e script doesn't decode result metadata)
+      console.log(`  [${tx.scenario}] no payout_stroops stored — hash verified only`);
     }
   }
+  console.log("");
 }
 
-console.log("");
 if (failures === 0 && !TAMPER) {
-  console.log(`✓ All ${transactions.length} transactions verified successfully.`);
+  console.log(
+    `✓ All ${transactions.filter((t) => t.hash).length} transactions verified successfully.`
+  );
   process.exit(0);
 } else if (TAMPER) {
   if (failures > 0) {
-    console.log("✓ Tamper detection working: mutated transaction was caught.");
+    console.log(
+      `✓ Tamper detection working: ${failures} failure(s) detected on mutated transaction.`
+    );
     process.exit(1);
   } else {
     fail("Tamper not detected — verifier is broken.");

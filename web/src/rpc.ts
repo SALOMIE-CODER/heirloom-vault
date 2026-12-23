@@ -7,7 +7,7 @@ export interface JsonRpcRequest {
   jsonrpc: "2.0";
   id: number;
   method: string;
-  params: unknown[];
+  params: unknown;
 }
 
 export interface JsonRpcResponse<T = unknown> {
@@ -87,7 +87,7 @@ function nextId(): number {
 }
 
 /** Fetch wrapper that throws on HTTP error or JSON-RPC error. */
-async function rpcFetch<T>(url: string, method: string, params: unknown[]): Promise<T> {
+async function rpcFetch<T>(url: string, method: string, params: unknown): Promise<T> {
   const body: JsonRpcRequest = {
     jsonrpc: "2.0",
     id: nextId(),
@@ -120,7 +120,7 @@ async function rpcFetch<T>(url: string, method: string, params: unknown[]): Prom
 
 /** Get the latest ledger sequence and close time. */
 export async function getLatestLedger(rpcUrl: string): Promise<GetLatestLedgerResult> {
-  return rpcFetch<GetLatestLedgerResult>(rpcUrl, "getLatestLedger", []);
+  return rpcFetch<GetLatestLedgerResult>(rpcUrl, "getLatestLedger", {});
 }
 
 /**
@@ -139,7 +139,7 @@ export async function getLedgerCloseTime(rpcUrl: string): Promise<LedgerCloseTim
     cursor?: string;
     latestLedger?: number;
     latestLedgerCloseTime?: string;
-  }>(rpcUrl, "getLedgers", [{ startLedger: latest.sequence, limit: 1, pagination: {} }]);
+  }>(rpcUrl, "getLedgers", { startLedger: latest.sequence, limit: 1, pagination: {} });
 
   // Try to get closeTime from result
   if (result.ledgers && result.ledgers.length > 0) {
@@ -164,9 +164,9 @@ export async function simulateTransaction(
   rpcUrl: string,
   txXdr: string,
 ): Promise<SimulateTransactionResult> {
-  return rpcFetch<SimulateTransactionResult>(rpcUrl, "simulateTransaction", [
-    { transaction: txXdr },
-  ]);
+  return rpcFetch<SimulateTransactionResult>(rpcUrl, "simulateTransaction", {
+    transaction: txXdr,
+  });
 }
 
 /** Submit a signed transaction. */
@@ -174,7 +174,7 @@ export async function sendTransaction(
   rpcUrl: string,
   txXdr: string,
 ): Promise<SendTransactionResult> {
-  return rpcFetch<SendTransactionResult>(rpcUrl, "sendTransaction", [{ transaction: txXdr }]);
+  return rpcFetch<SendTransactionResult>(rpcUrl, "sendTransaction", { transaction: txXdr });
 }
 
 /** Poll getTransaction until it is final (SUCCESS or FAILED) or timeout. */
@@ -182,7 +182,7 @@ export async function getTransaction(
   rpcUrl: string,
   hash: string,
 ): Promise<GetTransactionResult> {
-  return rpcFetch<GetTransactionResult>(rpcUrl, "getTransaction", [{ hash }]);
+  return rpcFetch<GetTransactionResult>(rpcUrl, "getTransaction", { hash });
 }
 
 /** Poll getTransaction with exponential backoff until final. */
