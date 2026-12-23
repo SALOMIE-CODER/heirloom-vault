@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Heirloom Vault — Active Vault — Countdown (Screenshot Snapshot)</title>
+  <style>
+    /* Approximate snapshot of the dashboard styles */
+    body { font-family: Georgia, serif; background: #faf8f4; color: #2c2c2c;
+           max-width: 1280px; margin: 0 auto; padding: 1rem; }
+    .warning-banner { background: #fff3cd; border: 1px solid #ffc107;
+                      padding: 0.75rem; margin-bottom: 1rem; border-radius: 4px; }
+    .status-badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+                    font-size: 0.85rem; font-weight: bold; margin-left: 0.5rem; }
+    .status-active { background: #d4edda; color: #155724; }
+    .status-settled { background: #d1ecf1; color: #0c5460; }
+    table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #e0d9d0; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;
+                 background: #fff; padding: 1rem; border: 1px solid #e0d9d0;
+                 border-radius: 4px; margin-bottom: 1rem; }
+    h1 { font-size: 1.5rem; }
+    .note { font-size: 0.75rem; color: #666; margin-top: 2rem; border-top: 1px solid #ccc;
+            padding-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="warning-banner">
+    ⚠ <strong>Testnet only. Unaudited. Not for real funds.</strong>
+    This dashboard interacts only with the Stellar testnet.
+  </div>
+  <h1>Vault #0
+    <span class="status-badge status-active">Active</span>
+  </h1>
+  <p>Active vault with 3 heirs and live countdown</p>
+  <div class="meta-grid">
+    <div><strong>Balance:</strong> 1,003 stroops</div>
+    
+    <div><strong>Deadline:</strong> 2286-11-20T17:46:39.000Z</div>
+    <div><strong>Interval:</strong> 75 seconds</div>
+  </div>
+  <h2>Heirs</h2>
+  <table>
+    <thead><tr><th>Address</th><th>Share</th><th>Claimed</th></tr></thead>
+    <tbody>
+    <tr><td>GDGRK…M2HN</td><td>50% (5000 bps)</td><td>No</td></tr>
+    <tr><td>GCDR4…BIIM</td><td>30% (3000 bps)</td><td>No</td></tr>
+    <tr><td>GBDHZ…2VFB</td><td>20% (2000 bps)</td><td>No</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <strong>Screenshot note:</strong> This is an HTML snapshot generated from replay fixtures,
+    not a real browser screenshot. Playwright/Chromium was not available in this environment.
+    Viewport: 1280×800px.
+    Generated: 2026-12-23T11:55:14.862Z.
+  </div>
+</body>
+</html>

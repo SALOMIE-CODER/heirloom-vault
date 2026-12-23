@@ -9,7 +9,7 @@ env:
   RUSTFLAGS: "-D warnings"
 
 jobs:
-  ci:
+  rust:
     name: fmt / clippy / test / wasm / claims
     runs-on: ubuntu-latest
 
@@ -74,3 +74,79 @@ jobs:
             echo "No .wasm file found"
             exit 1
           fi
+
+  web:
+    name: web / typecheck / lint / test / build / secret-scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies (from lockfile)
+        working-directory: web
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: Lint (zero warnings)
+        working-directory: web
+        run: npm run lint
+
+      - name: Tests (run twice for determinism)
+        working-directory: web
+        run: npm run test && npm run test
+
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+      - name: Secret scan (built output)
+        working-directory: web
+        run: |
+          # Scan dist/ for Stellar secret key pattern (S + 55 base32 chars)
+          MATCHES=$(grep -rEn "(^|[^A-Za-z0-9+/=])S[A-Z2-7]{55}([^A-Za-z0-9+/=]|$)" dist/ 2>/dev/null || true)
+          if [ -n "$MATCHES" ]; then
+            echo "FAIL: Secret key pattern found in dist/:"
+            echo "$MATCHES"
+            exit 1
+          fi
+          echo "Secret scan passed — no secret key patterns found."
+
+      - name: Secret scan (source)
+        working-directory: web
+        run: |
+          MATCHES=$(grep -rEn "(^|[^A-Za-z0-9+/=])S[A-Z2-7]{55}([^A-Za-z0-9+/=]|$)" src/ 2>/dev/null || true)
+          if [ -n "$MATCHES" ]; then
+            echo "FAIL: Secret key pattern found in src/:"
+            echo "$MATCHES"
+            exit 1
+          fi
+          echo "Source secret scan passed."
+
+      - name: Check no remote CDN scripts or fonts in dist
+        working-directory: web
+        run: |
+          # No <script src="https://..."> from external hosts
+          REMOTE=$(grep -rE '<script[^>]+src=["\x27]https?://' dist/*.html 2>/dev/null || true)
+          if [ -n "$REMOTE" ]; then
+            echo "FAIL: Remote script URLs found in dist:"
+            echo "$REMOTE"
+            exit 1
+          fi
+          # No @import url(https://fonts.googleapis.com/...) in CSS
+          FONTS=$(grep -rE '@import\s+url\(["\x27]?https?://' dist/assets/*.css 2>/dev/null || true)
+          if [ -n "$FONTS" ]; then
+            echo "FAIL: Remote font imports found in dist:"
+            echo "$FONTS"
+            exit 1
+          fi
+          echo "CDN/font scan passed."

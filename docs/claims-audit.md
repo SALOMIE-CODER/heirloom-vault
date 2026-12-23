@@ -63,3 +63,17 @@ The table uses these reference formats:
 | 50 | TTL probe confirmed create_vault at maxEntryTtl (3,110,400) succeeds on testnet | evidence/ttl-probe.json |
 | 51 | WASM code ledger entry exists on testnet (wasm_code_ledger_entry in scenario_1) | evidence:scenario_1 |
 | 52 | Every submitted transaction has a stored signed XDR envelope in evidence | evidence:scenario_2 |
+| 53 | Web dashboard is a static site — no backend, no database, no tracking | docs/web.md |
+| 54 | Dashboard reads vault state by simulating view functions (free, no signing) | docs/web.md |
+| 55 | Simulated reads do not extend storage TTL; use Bump to extend explicitly | docs/web.md |
+| 56 | Countdown is based on ledger close time, not browser clock | docs/web.md |
+| 57 | Throwaway key never stored in localStorage, sessionStorage, URL, or logs | web/src/wallet.ts |
+| 58 | Contract error codes are mapped to names; test parses lib.rs | web/src/__tests__/errors.test.ts |
+| 59 | Heirs editor validates: 1–10 heirs, bps sum=10000, no duplicates, owner not heir | web/src/__tests__/validation.test.ts |
+| 60 | Calendar .ics file has CRLF line endings, two events, UTC times | web/src/__tests__/ics.test.ts |
+| 61 | Fee conversion: 1 XLM = 10,000,000 stroops | web/src/__tests__/format.test.ts |
+| 62 | Replay tests feed XDR fixtures through loadVaultView; assert status, balance, heirs, claims | web/src/__tests__/replay.test.ts |
+| 63 | Payout arithmetic re-derived from evidence payouts | web/src/__tests__/payout.test.ts |
+| 64 | Stellar SDK pinned to 13.3.0 (supports protocol 30) | web/package.json |
+| 65 | Web CI job: install, typecheck, lint, test×2, build, secret scan | .github/workflows/ci.yml |
+| 66 | GitHub Pages deployment from main only, base path /heirloom-vault/ | .github/workflows/pages.yml |

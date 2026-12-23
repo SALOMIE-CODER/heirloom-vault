@@ -1,8 +1,33 @@
 # heirloom-vault
 
-A Soroban smart contract that holds a Stellar asset for its owner and distributes it to named heirs if the owner stops checking in.
+A Soroban smart contract that holds a Stellar asset for its owner and distributes it to named heirs if the owner stops checking in. The companion web dashboard lets you create, maintain, and claim from a vault in a browser — no backend, no database, no tracking.
 
 **Status: deployed on testnet. Not audited. Not safe for real funds.**
+
+## Try it
+
+```
+# Start the dashboard locally (builds from source):
+cd web && npm ci && npm run dev
+```
+
+The dashboard will be available at `http://localhost:5173/heirloom-vault/`.
+
+Hosted dashboard (after GitHub Pages is enabled — see note below):  
+`https://<owner>.github.io/heirloom-vault/`
+
+> **GitHub Pages note:** The Pages deployment workflow (`.github/workflows/pages.yml`)
+> deploys `web/dist` from `main` only. The repository owner must first enable
+> Pages in the repository settings (Settings → Pages → Source: GitHub Actions).
+> The hosted URL will be added to this README after the owner confirms it works.
+
+## Screenshots
+
+Screenshots and HTML snapshots (generated from replay fixtures) are in
+[`docs/screenshots/`](docs/screenshots/). Playwright/Chromium was not available
+in the CI environment; the snapshots show the same vault data from the XDR
+replay tests in `web/src/__tests__/replay.test.ts`.
+
 
 ## Live deployment (testnet)
 
@@ -31,6 +56,8 @@ If the owner calls `heartbeat` before the deadline, the deadline resets to `now 
 
 ## How to run
 
+### Contract demo
+
 Run the full live demo on testnet (requires `stellar` CLI, `curl`, `python3`):
 
 ```
@@ -44,6 +71,38 @@ The demo uses `min_interval_secs=30` and vault intervals of 75 seconds so the fu
 **These short intervals are not safe for real funds.** A production deployment should use intervals measured in days or weeks.
 
 Vault 1 is funded with 1,003 stroops (odd, not divisible by 10,000) across two deposits, to show rounding on the ledger. After claims by heir2, heir1, heir3 (in that order), heir3 (last claimer) receives the floor plus the rounding remainder. The verifier re-derives this arithmetic from the stored vault state.
+
+### Web dashboard
+
+```
+cd web
+npm ci            # install from lockfile
+npm run dev       # local dev server on http://localhost:5173/heirloom-vault/
+npm run typecheck # strict TypeScript check
+npm run lint      # ESLint, zero warnings
+npm run test      # 183 unit and replay tests (all offline)
+npm run build     # production build to web/dist/
+```
+
+### End-to-end live UI run
+
+```
+cd web && npm run e2e:live
+```
+
+Drives the dashboard code in throwaway-key mode against the real testnet. Uses the existing deployed contract (not redeployed). Creates new vaults with new throwaway keys; writes `web/evidence/ui-run.json`. Takes ~2 minutes (30-second vault interval + maturity wait).
+
+### Verify UI evidence
+
+```
+cd web && npm run verify:ui
+```
+
+Recomputes every transaction hash from the stored signed envelope XDR. Use `--tamper` to demonstrate that the verifier catches a one-byte mutation:
+
+```
+node scripts/verify-ui-evidence.js --tamper
+```
 
 ## Measure TTL costs
 
