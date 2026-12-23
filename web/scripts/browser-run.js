@@ -1,6 +1,14 @@
 #!/usr/bin/env node
 /**
- * browser-run.js — real headless-browser screenshot and test script.
+ * browser-run.js — legacy read-only screenshot script (not the page write path).
+ *
+ * This script loads existing vaults from the testnet and takes screenshots.
+ * It does NOT drive the Write tab, the throwaway key button, or any write
+ * operations. Use browser-run-flow.js (npm run e2e:browser:flow) for the
+ * full click-driven browser flow.
+ *
+ * Kept for reference; the primary browser evidence is web/evidence/browser-run.json
+ * produced by browser-run-flow.js.
  *
  * Uses Playwright Chromium (installed with `npx playwright install chromium`).
  * Serves the BUILT site (web/dist/) on localhost with the /heirloom-vault/
@@ -498,10 +506,10 @@ async function main() {
     assertion_failures: assertionFailures,
     screenshots_dir: "docs/screenshots/",
   };
-  const evidenceOutPath = join(__dirname, "../../docs/browser-run-evidence.json");
+  const evidenceOutPath = join(__dirname, "../evidence/browser-run-legacy.json");
   writeFileSync(evidenceOutPath, JSON.stringify(evidenceOut, null, 2) + "\n");
   console.log("");
-  console.log(`Evidence written to: docs/browser-run-evidence.json`);
+  console.log(`Evidence written to: web/evidence/browser-run-legacy.json`);
 
   console.log("");
   console.log("=== Browser run summary ===");

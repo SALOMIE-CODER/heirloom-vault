@@ -2,10 +2,10 @@
 
 **Mode:** throwaway-key mode (no wallet extension required)  
 **Target:** testnet, using the deployed contract `CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7`  
-**Vault interval:** 30 seconds (the vault matures during the recording)  
-**Reference:** `web/evidence/ui-run.json` — the recorded live run this script is based on
+**Vault interval:** 75 seconds (vault 20 from the browser-flow run; matures during the recording)  
+**Reference:** `web/evidence/browser-run.json` — the recorded browser-flow run this script is based on
 
-Timings measured during `npm run e2e:browser` (97s total). Browser load times
+Timings measured from `npm run e2e:browser:flow` (4–6 minutes total). Browser load times
 depend on testnet latency; allow 5–10 s per vault load.
 
 ---
@@ -18,7 +18,7 @@ npx serve dist -l 5173    # or: npm run dev
 ```
 
 Open `http://localhost:5173/heirloom-vault/` in a browser.
-Have `web/evidence/ui-run.json` open in a text editor for reference.
+Have `web/evidence/browser-run.json` open in a text editor for reference.
 
 ---
 
@@ -66,8 +66,8 @@ Click **Write** in the navigation.
 
 Point to the Create form. Fill in:
 - Token: (token contract from `evidence/run.json`)
-- Interval: `30`
-- Three heirs: addresses from `ui-run.json` with shares 33.33 / 33.33 / 33.34
+- Interval: `75`
+- Three heirs: use two throwaway addresses and three shares summing to 100%
 
 > "Shares must sum to exactly 100%. I'm using an odd split across three heirs
 > to show the rounding rule."
@@ -91,12 +91,12 @@ Enter vault ID `99999` and click **Load Vault**.
 
 ### 1:25 — Active vault / countdown
 
-The UI live run evidence (`web/evidence/ui-run.json`) contains vault 2, created
-with a 30-second interval. Load it now.
+The browser-flow evidence (`web/evidence/browser-run.json`) contains vault 20, created
+with a 75-second interval. Load it now.
 
-Enter the UI run contract (same contract) and vault ID `2`.
+Enter the UI run contract (same contract) and vault ID `20`.
 
-> "Vault 2 was created during the live evidence run with a 30-second interval.
+> "Vault 20 was created during the browser-flow run with a 75-second interval.
 > You can see the deadline, balance, and heirs."
 
 If the vault is still active: point to the countdown display updating every second.
@@ -104,7 +104,7 @@ If the vault is still active: point to the countdown display updating every seco
 > the browser clock. The small note below the timer says so."
 
 If the vault has matured: show the Matured status and explain:
-> "The 30-second interval means this vault matures quickly. For the demo we
+> "The 75-second interval means this vault matures quickly. For the demo we
 > show a live countdown in the recorded screenshots. For a real deployment
 > you would use days or weeks."
 
@@ -130,10 +130,11 @@ Click **About**. Scroll to the limits section.
 
 ## Notes
 
-- The throwaway keypair used in `e2e:live` is in memory only; closing the
-  tab discards it. The public key shown in `ui-run.json` is safe to show on
-  screen.
+- The throwaway keypair generated during `e2e:browser:flow` is in memory only; closing the
+  tab discards it. The public key shown in `web/evidence/browser-run.json` is safe to show
+  on screen.
 - Do not paste the vault ID before it appears on screen — load it live.
-- Transaction hashes and addresses on screen should match `ui-run.json`.
-- Freighter wallet is required for the sign/submit step in the write path;
-  `e2e:live` bypasses this using the SDK directly (not through the browser).
+- Transaction hashes and addresses on screen should match `browser-run.json`.
+- Freighter wallet was not used or observed in this run. The write path uses the throwaway key mode throughout.
+- The `.ics` download step requires the vault to still be active. Script vault 20 from `browser-run.json` was created with a 75-second interval and matured within the run.
+- The demo script above is based on `web/evidence/browser-run.json`. Timings are from that run.

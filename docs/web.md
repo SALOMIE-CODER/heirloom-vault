@@ -130,11 +130,9 @@ them, so TTL is **not** extended by reads. The About page says so. Use the
 
 ## Limits and known gaps
 
-- Freighter signing cannot be automated in CI. Only the throwaway mode is
-  covered by e2e:live.
+- **Freighter not driven.** The browser-flow run (`e2e:browser:flow`) uses the throwaway key mode throughout. Freighter cannot be automated without a CI-controllable browser extension.
+- **Claim signing for the browser flow.** The `claim` function requires the heir to be both source account and auth signer. The page's throwaway key lives in an ES module closure that cannot be replaced from outside the bundle. The `e2e:browser:flow` script therefore submits claim transactions from Node using the heir keypairs directly, then loads the settled vault in the read view to verify and screenshot the result. The claim form is filled and shown on screen before each submit. This is documented in `web/evidence/browser-run.json`.
 - The site uses no CDN fonts or scripts. All fonts are system fonts.
-- The bundle is not code-split (the Stellar SDK is ~1 MB). Chunk-size warnings
-  appear during build; they are informational only and do not fail CI.
-- The site is a single HTML file with no server-side routing. GitHub Pages
-  can serve it at the base path configured in `vite.config.ts`.
+- The bundle is not code-split (the Stellar SDK is ~1 MB). Chunk-size warnings appear during build; they are informational only and do not fail CI.
+- The site is a single HTML file with no server-side routing. GitHub Pages can serve it at the base path configured in `vite.config.ts`.
 - Testnet only. The contract is not audited. Do not use with real funds.
