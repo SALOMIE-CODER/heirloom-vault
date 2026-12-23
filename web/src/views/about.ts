@@ -69,7 +69,7 @@ export function renderAboutView(container: HTMLElement): void {
   signing.innerHTML = `
     <h2>Signing modes</h2>
     <p>
-      Two modes are available, both testnet-only:
+      Three modes are available, all testnet-only:
     </p>
     <ul style="margin-left:1.5rem;margin-bottom:0.75rem;">
       <li>
@@ -85,6 +85,16 @@ export function renderAboutView(container: HTMLElement): void {
         JavaScript memory — never in <code>localStorage</code>, <code>sessionStorage</code>,
         the URL, or any log. Only the public key is displayed. Closing the tab destroys
         the key irrecoverably. This mode exists for testing and demos.
+      </li>
+      <li style="margin-top:0.5rem;">
+        <strong>Existing testnet key:</strong> paste a testnet secret key (S…) into the
+        password field on the Write tab. The page validates it, stores the keypair in
+        memory, clears the field immediately, and shows only the derived public key.
+        Use "Disconnect and clear key" to remove it from memory and switch to a different
+        key (for example, to act as owner then as an heir in the same tab).
+        <br/>
+        <strong style="color:var(--warning);">⚠ Testnet keys only. Never paste a key that holds real funds.</strong>
+        The key is never stored outside JavaScript memory and is never sent to any server.
       </li>
     </ul>
   `;

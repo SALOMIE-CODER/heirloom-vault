@@ -1,17 +1,28 @@
 /**
- * Signing modes: Freighter wallet and throwaway keypair.
+ * Signing modes: Freighter wallet, throwaway keypair, and existing testnet key.
  *
- * Key-handling rules:
- * - Throwaway key: lives only in module-level memory (a closure).
- * - Never stored in localStorage, sessionStorage, URL, or logs.
+ * Key-handling rules (all modes):
+ * - Secret key lives only in module-level memory (a closure), never in
+ *   localStorage, sessionStorage, cookies, the URL, logs, error messages,
+ *   the DOM after connect, or network requests other than local signing.
  * - Only the public key is shown in the UI.
  * - Closing the tab destroys the key irrecoverably.
+ * - The input field is cleared immediately after the key is accepted.
+ * - Disconnect clears the key from memory and clears any residual input.
+ *
+ * "Existing testnet key" mode:
+ * - The user pastes a known testnet secret key (S…) into a password-type
+ *   field. The page validates the key, stores the Keypair in memory, clears
+ *   the field, and shows only the derived public key.
+ * - Intended for switching between owner and heir roles in one browser tab
+ *   without installing a wallet extension.
+ * - Testnet only. Never paste a key that holds real funds.
  */
 
 import { Keypair, TransactionBuilder, Networks } from "@stellar/stellar-sdk";
 import { FRIENDBOT_URL, NETWORK_PASSPHRASE } from "./contract.js";
 
-export type SignMode = "freighter" | "throwaway" | "none";
+export type SignMode = "freighter" | "throwaway" | "existing" | "none";
 
 export interface WalletState {
   mode: SignMode;
@@ -19,42 +30,86 @@ export interface WalletState {
 }
 
 // ---------------------------------------------------------------------------
-// Throwaway key — lives only in this closure
+// Shared keypair slot — holds whichever key is currently active
+// (throwaway or existing). One slot; one active key at a time.
 // ---------------------------------------------------------------------------
 
-let _throwawayKeypair: Keypair | null = null;
+let _activeKeypair: Keypair | null = null;
 
-export function getThrowawayPublicKey(): string | null {
-  return _throwawayKeypair?.publicKey() ?? null;
+/** Return the public key of the active keypair, or null. */
+export function getActivePublicKey(): string | null {
+  return _activeKeypair?.publicKey() ?? null;
 }
+
+// ---------------------------------------------------------------------------
+// Throwaway key
+// ---------------------------------------------------------------------------
 
 /** Generate a new throwaway keypair and fund it via friendbot. */
 export async function createThrowawayKey(): Promise<string> {
-  _throwawayKeypair = Keypair.random();
-  const pub = _throwawayKeypair.publicKey();
+  _activeKeypair = Keypair.random();
+  const pub = _activeKeypair.publicKey();
 
-  // Fund via friendbot
   const res = await fetch(`${FRIENDBOT_URL}?addr=${encodeURIComponent(pub)}`);
   if (!res.ok) {
-    _throwawayKeypair = null;
+    _activeKeypair = null;
     throw new Error(`Friendbot funding failed: HTTP ${res.status}`);
   }
 
   return pub;
 }
 
-/** Sign a transaction XDR string with the throwaway key. */
-export function signWithThrowaway(txXdr: string): string {
-  if (!_throwawayKeypair) throw new Error("No throwaway key — generate one first.");
-  // TransactionBuilder.fromXDR handles both v1 and fee-bump transactions in stellar-sdk v13
-  const tx = TransactionBuilder.fromXDR(txXdr, NETWORK_PASSPHRASE);
-  tx.sign(_throwawayKeypair);
-  return tx.toXDR();
+// ---------------------------------------------------------------------------
+// Existing testnet key
+// ---------------------------------------------------------------------------
+
+/**
+ * Load an existing testnet secret key.
+ * Validates that it is a well-formed Stellar secret key, stores the Keypair
+ * in memory, and returns the derived public key. The caller must clear the
+ * input field immediately after this returns.
+ *
+ * Throws a plain string error if the key is invalid. The error message never
+ * contains or echoes the input value.
+ */
+export function loadExistingKey(rawInput: string): string {
+  // Trim but do not echo the value in any error message
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    throw new Error("Enter a secret key.");
+  }
+  if (!trimmed.startsWith("S") || trimmed.length !== 56) {
+    throw new Error("Not a valid testnet secret key. It must start with S and be 56 characters.");
+  }
+  let kp: Keypair;
+  try {
+    kp = Keypair.fromSecret(trimmed);
+  } catch {
+    throw new Error("Not a valid secret key — could not decode it.");
+  }
+  _activeKeypair = kp;
+  return kp.publicKey();
 }
 
-/** Clear the throwaway key from memory. */
-export function clearThrowawayKey(): void {
-  _throwawayKeypair = null;
+// ---------------------------------------------------------------------------
+// Disconnect / clear
+// ---------------------------------------------------------------------------
+
+/** Clear the active keypair from memory. */
+export function clearActiveKey(): void {
+  _activeKeypair = null;
+}
+
+// ---------------------------------------------------------------------------
+// Signing
+// ---------------------------------------------------------------------------
+
+/** Sign a transaction XDR string with the active throwaway/existing keypair. */
+export function signWithActiveKey(txXdr: string): string {
+  if (!_activeKeypair) throw new Error("No key loaded — connect a wallet first.");
+  const tx = TransactionBuilder.fromXDR(txXdr, NETWORK_PASSPHRASE);
+  tx.sign(_activeKeypair);
+  return tx.toXDR();
 }
 
 // ---------------------------------------------------------------------------
@@ -74,7 +129,6 @@ export async function signWithFreighter(txXdr: string): Promise<string> {
     );
   }
 
-  // Use dynamic import to avoid bundling Freighter API as a hard requirement
   const freighterApi = await import("@stellar/freighter-api");
 
   const response = await freighterApi.signTransaction(txXdr, {
@@ -82,7 +136,7 @@ export async function signWithFreighter(txXdr: string): Promise<string> {
   });
 
   if (response.error) {
-    throw new Error(`Freighter error: ${String(response.error)}`);
+    throw new Error(`Freighter signing error.`);
   }
 
   return response.signedTxXdr ?? txXdr;
@@ -95,11 +149,10 @@ export async function getFreighterPublicKey(): Promise<string> {
   }
 
   const freighterApi = await import("@stellar/freighter-api");
-  // Freighter v6: getAddress() returns { address, error? }
   const response = await freighterApi.getAddress();
 
   if (response.error) {
-    throw new Error(`Freighter error: ${String(response.error)}`);
+    throw new Error(`Freighter error.`);
   }
 
   return response.address ?? "";
@@ -107,9 +160,23 @@ export async function getFreighterPublicKey(): Promise<string> {
 
 /** Sign a transaction with whichever mode is active. */
 export async function signTransaction(txXdr: string, mode: SignMode): Promise<string> {
-  if (mode === "throwaway") return signWithThrowaway(txXdr);
+  if (mode === "throwaway" || mode === "existing") return signWithActiveKey(txXdr);
   if (mode === "freighter") return signWithFreighter(txXdr);
   throw new Error("No signing mode selected. Connect a wallet or generate a throwaway key.");
+}
+
+// ---------------------------------------------------------------------------
+// Legacy compatibility shims (used by tests that import these names directly)
+// ---------------------------------------------------------------------------
+
+/** @deprecated Use clearActiveKey() */
+export function clearThrowawayKey(): void {
+  clearActiveKey();
+}
+
+/** @deprecated Use getActivePublicKey() */
+export function getThrowawayPublicKey(): string | null {
+  return getActivePublicKey();
 }
 
 // Suppress unused import warning

@@ -33,10 +33,11 @@ import {
   WalletState,
   SignMode,
   createThrowawayKey,
+  loadExistingKey,
   signTransaction,
   isFreighterAvailable,
   getFreighterPublicKey,
-  clearThrowawayKey,
+  clearActiveKey,
 } from "../wallet.js";
 import { validateHeirs, HeirRow } from "../validation.js";
 
@@ -171,32 +172,36 @@ function buildWalletBar(_container: HTMLElement): HTMLElement {
           attrs: { title: walletState.publicKey },
         }),
       );
+      const modeLabel =
+        walletState.mode === "throwaway" ? "throwaway key"
+        : walletState.mode === "existing" ? "existing testnet key"
+        : "Freighter";
       bar.appendChild(
         el("span", {
-          text: `(${walletState.mode === "throwaway" ? "throwaway key" : "Freighter"})`,
+          text: `(${modeLabel})`,
           attrs: { style: "color:var(--text-muted);font-size:0.8rem;" },
         }),
       );
 
-      if (walletState.mode === "throwaway") {
+      if (walletState.mode === "throwaway" || walletState.mode === "existing") {
         bar.appendChild(
           el("span", {
             className: "wallet-warning",
-            text: "⚠ Throwaway key: closing this tab destroys the key.",
+            text: "⚠ Key in memory only: closing this tab destroys it.",
           }),
         );
       }
 
       const disconnectBtn = el("button", {
         className: "btn btn-ghost btn-sm",
-        text: "Disconnect",
+        text: "Disconnect and clear key",
         attrs: { type: "button" },
       });
       disconnectBtn.addEventListener("click", () => {
-        if (walletState.mode === "throwaway") clearThrowawayKey();
+        clearActiveKey();
         walletState = { mode: "none", publicKey: null };
         refresh();
-        announce("Wallet disconnected.");
+        announce("Wallet disconnected and key cleared.");
       });
       bar.appendChild(disconnectBtn);
     } else {
@@ -241,6 +246,67 @@ function buildWalletBar(_container: HTMLElement): HTMLElement {
         }
       });
       bar.appendChild(throwawayBtn);
+
+      // Existing testnet key section
+      const existingSection = el("div", {
+        attrs: {
+          id: "existing-key-section",
+          style: "margin-top:0.75rem;padding:0.75rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);",
+        },
+      });
+
+      const existingWarn = el("p", {
+        attrs: { style: "font-size:0.8rem;color:var(--warning);margin:0 0 0.5rem 0;" },
+        text: "⚠ Testnet keys only. Never paste a key that holds real funds. The key stays in memory for this tab only and is never sent to any server.",
+      });
+      existingSection.appendChild(existingWarn);
+
+      const keyInputRow = el("div", { attrs: { style: "display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;" } });
+
+      const keyInput = document.createElement("input");
+      keyInput.type = "password";
+      keyInput.id = "existing-key-input";
+      keyInput.placeholder = "Paste testnet secret key (S…)";
+      keyInput.setAttribute("aria-label", "Existing testnet secret key");
+      keyInput.setAttribute("autocomplete", "off");
+      keyInput.setAttribute("spellcheck", "false");
+      keyInput.style.flex = "1";
+      keyInput.style.minWidth = "0";
+
+      const connectBtn = el("button", {
+        className: "btn btn-secondary btn-sm",
+        text: "Use existing key",
+        attrs: { type: "button", id: "existing-key-connect" },
+      });
+
+      keyInputRow.appendChild(keyInput);
+      keyInputRow.appendChild(connectBtn);
+      existingSection.appendChild(keyInputRow);
+
+      const keyError = el("span", {
+        className: "field-error",
+        attrs: { id: "existing-key-error", role: "alert", style: "display:block;margin-top:0.25rem;" },
+        text: "",
+      });
+      existingSection.appendChild(keyError);
+
+      connectBtn.addEventListener("click", () => {
+        const raw = keyInput.value;
+        // Clear the field immediately, before any error path
+        keyInput.value = "";
+        keyError.textContent = "";
+        try {
+          const pub = loadExistingKey(raw);
+          walletState = { mode: "existing", publicKey: pub };
+          refresh();
+          announce(`Existing key loaded: ${pub.slice(0, 8)}…. Key is in memory only.`);
+        } catch (err) {
+          // Error must not contain the input value
+          keyError.textContent = err instanceof Error ? err.message : "Invalid key.";
+        }
+      });
+
+      bar.appendChild(existingSection);
     }
   }
 

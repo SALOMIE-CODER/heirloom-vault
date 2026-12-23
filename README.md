@@ -97,11 +97,13 @@ npm run e2e:browser:flow         # click-driven flow: create, deposit, heartbeat
 ```
 
 Drives the built site against the live testnet using only clicks, typing, and
-keyboard. Creates a new vault (funds a throwaway key via the page's friendbot
-button), captures a live countdown (two screenshots 3.5 s apart whose values
-differ), downloads the `.ics` calendar file, claims with all three heir keys in
-non-trivial order, and closes a second vault. Takes 3–5 minutes depending on
-testnet latency.
+keyboard. The script pre-funds all keys (owner, depositor2, three heirs) via
+friendbot on the Node side, then connects each key through the "Use an existing
+testnet key" form on the Write tab at the right moment in the flow. Every
+transaction — create, deposit ×2, heartbeat, claim ×3, create_vault_2,
+close_vault_2 — is signed and submitted by the page (all envelopes are captured
+from the page's own network traffic). Freighter was not tested; throwaway and
+existing-key modes were. Takes 3–5 minutes depending on testnet latency.
 
 Writes `web/evidence/browser-run.json` and 22 full-page PNG screenshots to
 `docs/screenshots/`. Every transaction hash, signed XDR envelope, fee, and
