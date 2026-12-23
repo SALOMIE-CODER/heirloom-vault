@@ -1130,6 +1130,30 @@ fn test_invariant_holds_across_two_vaults() {
 //     more than floor(bps/10000 * balance) + 1 (the leftover).
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// 15a. Pin EXTEND_TO_LEDGERS to the measured network maximum
+//      Any change to the constant must also update this test and the
+//      comments in lib.rs and docs/design.md.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn test_extend_to_ledgers_equals_network_max() {
+    // EXTEND_TO_LEDGERS must equal the protocol-30 testnet maxEntryTtl
+    // as measured in scripts/probe-ttl-cost.sh (evidence/ttl-probe.json).
+    // Both values were confirmed accepted by the network.
+    assert_eq!(
+        crate::EXTEND_TO_LEDGERS,
+        3_110_400,
+        "EXTEND_TO_LEDGERS changed from the measured network max (3_110_400). \
+         Update lib.rs comments and docs/design.md if you change this."
+    );
+    assert_eq!(
+        crate::EXTEND_THRESHOLD,
+        1_555_200,
+        "EXTEND_THRESHOLD must equal EXTEND_TO_LEDGERS / 2 = 1_555_200"
+    );
+}
+
 /// A minimal LCG PRNG (seeded, deterministic, no std required).
 struct Lcg {
     state: u64,

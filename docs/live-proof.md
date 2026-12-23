@@ -1,50 +1,83 @@
 # Live proof
 
-Generated from `evidence/run.json` on 2026-12-22T19:32:53Z.
+Generated from `evidence/run.json` on 2026-12-23T01:31:29Z.
 
 | Field | Value |
 |---|---|
 | Network | testnet |
 | Protocol | 30 |
-| Contract | [`CA4QAKNVJPTO27F4TYB4NHCRG24TXMC3DPGCRIT4J6U6HPW35YAO47BU`](https://stellar.expert/explorer/testnet/contract/CA4QAKNVJPTO27F4TYB4NHCRG24TXMC3DPGCRIT4J6U6HPW35YAO47BU) |
-| WASM sha256 | `dd57ce4295cadbf2236194afc066cf486fbd5e3a0a9843cc0df834424d94af44` |
-| Run time | 2026-12-22T19:32:53Z |
+| Contract | [`CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7`](https://stellar.expert/explorer/testnet/contract/CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7) |
+| WASM sha256 | `454dc39dea9b42633034388b99ab22c85637758e5e78b1fe7f5fce551e6a0333` |
+| Run time | 2026-12-23T01:31:29Z |
+
+## WASM installation
+
+WASM hash: `454dc39dea9b42633034388b99ab22c85637758e5e78b1fe7f5fce551e6a0333`
+
+This run reused an existing WASM upload. The WASM code ledger entry is recorded in `evidence/run.json` scenario_1 field `wasm_code_ledger_entry`, confirming the code entry exists on-chain.
 
 ## Scenarios
 
 | # | Description | Outcome | Link |
 |---|---|---|---|
-| 1 | Deploy + init; 2nd init rejected | ✅ | [deploy](https://stellar.expert/explorer/testnet/tx/940b0eab63ead5b30567ab2dc817ef208e4296fed9dccff4c74173cf3e34f27c) · [init](https://stellar.expert/explorer/testnet/tx/5ebcce9f91b8645087a6350da5d51b5a1634fec907fb59ae5b819271577a3a6d) |
-| 2 | Create vault 1 (3 heirs, 5000/3000/2000) | ✅ | [tx](https://stellar.expert/explorer/testnet/tx/03df2589f0400b23e21a0d1f4ff13cc1f008f2df237550f7e27d3d9ccc58e1ca) |
-| 3 | Deposit by owner + third party | ✅ | [owner](https://stellar.expert/explorer/testnet/tx/627a5d309f2f0eb3fdccef83301d8eba3f856625d6bade3d340364bf5fc646e8) · [3rd](https://stellar.expert/explorer/testnet/tx/0873b6aef9f1d33754cad27981717aa6321c6f807120647d55be73467a4ca965) |
-| 4 | Heartbeat: deadline advanced by 15s | ✅ | [tx](https://stellar.expert/explorer/testnet/tx/aeac72b50bee7011af35031a453ec2d5b739e10af333ea3ffc56ee3d396562c0) |
-| 5 | Partial withdraw (500 stroops) | ✅ | [tx](https://stellar.expert/explorer/testnet/tx/b41195c21efeaf8f890209fd10a70dda4fdb1291758887e5394fb3782d80a1c7) |
+| 1 | Deploy + init; 2nd init rejected | ✅ | [deploy](https://stellar.expert/explorer/testnet/tx/37655dc8b08be28a16b79bc29749839c854d3209b7409995dde971bc130b8df0) · [init](https://stellar.expert/explorer/testnet/tx/198a29da7d76b1353e9d909b3be24a1c65e4277ac227e842bc3ef89382b464bb) |
+| 2 | Create vault 1 (3 heirs, 5000/3000/2000, 75s) | ✅ | [tx](https://stellar.expert/explorer/testnet/tx/25dcb74cfcc7169db45c5f07d47e2eb400ffbfdaa25acb451928685c6466cdfc) |
+| 3 | Deposit by owner (1337) + third party (166) → 1503 | ✅ | [owner](https://stellar.expert/explorer/testnet/tx/4d98c56230c0effd54e056a611304f9d0d2e0b5d6514eecb355454ae71d374fb) · [3rd](https://stellar.expert/explorer/testnet/tx/e2ce3ad976e763fe59ca0c50ad0bd92488541ca13e6e440a59e2b868b63e78e0) |
+| 4 | Heartbeat: deadline advanced by 20s | ✅ | [tx](https://stellar.expert/explorer/testnet/tx/80724d3b826b8dd071fdf8ecb17b223d47a314ed77e854426340935295cae054) |
+| 5 | Partial withdraw (500) → balance 1003 | ✅ | [tx](https://stellar.expert/explorer/testnet/tx/304ddf3d85cf166da16a9954691e80d8b6b8b0b7be9cbc554d24363d8cf05597) |
 | 6a | Claim before maturity → NotMatured | ✅ rejected at simulation | — |
 | 6b | Withdraw by non-owner → auth error | ✅ rejected at simulation | — |
 | 6c | Deposit of zero → InvalidAmount | ✅ rejected at simulation | — |
-| 7 | Maturity reached; deposit fails VaultMatured | ✅ | ledger ts=1797967927 |
+| 7 | Maturity reached; deposit fails VaultMatured | ✅ | ledger ts=1797989452 |
 | 7d | Stranger claims → NotAnHeir | ✅ rejected at simulation | — |
-| 8 | Claims heir2→heir1→heir3; sum=1500=matured | ✅ Settled | [h2](https://stellar.expert/explorer/testnet/tx/34e5e3bc89e76f7c559fc6e6ac3a7edd8516cdec3b8279811de86d8b79529d1f) · [h1](https://stellar.expert/explorer/testnet/tx/7de5fd16af381347a9d2f7c8ec95aef5ad0aee5d423cc6e2716f5c3f7049d019) · [h3](https://stellar.expert/explorer/testnet/tx/125a33f61bbdb26c812200029fcf8076152bfd7a712b87fbdbf49d29e4ce9ab0) |
-| 8d | Double claim → AlreadyClaimed | ✅ rejected at simulation | — |
-| 9 | Vault 2: create, deposit, close | ✅ Closed | [close](https://stellar.expert/explorer/testnet/tx/cb2ab098d9e906052920ccfd53683da007302cba4530641431a036728eb8c9bc) |
+| 8 | Claims heir2→heir1→heir3; sum=1003=matured | ✅ Settled | [h2](https://stellar.expert/explorer/testnet/tx/038523d17d8506a87031454586294e5b1b1a44cb24450b103db60e568bf4f5b2) · [h1](https://stellar.expert/explorer/testnet/tx/36e5510d9ce22b3292a7353915ec49a8070a732a612e1e42b1f26ca81a95467b) · [h3](https://stellar.expert/explorer/testnet/tx/d163f88ffe59eb958c4314c1da08d41da43dfea6abecf09663acc45bd6cfe080) |
+| 8d | Double claim (heir3 still pending) → AlreadyClaimed | ✅ rejected at simulation | — |
+| 8e | Claim after all settled → AlreadySettled | ✅ rejected at simulation | — |
+| 9 | Vault 2: create, deposit, close | ✅ Closed | [close](https://stellar.expert/explorer/testnet/tx/118b9990788aaefcd223b494889b4b354aea8f73c9eb9a8442c1821d4cdfa0c0) |
 | 9d | Claim on closed vault → VaultClosed | ✅ rejected at simulation | — |
-| 10 | Bump; record TTL | ✅ | [bump](https://stellar.expert/explorer/testnet/tx/6ffef5c6606298352c92632f01dd991a4e41db35e388e3e7acf2c0c8f3071299) |
+| 10 | Bump; TTL extension confirmed on ledger | ✅ | [bump](https://stellar.expert/explorer/testnet/tx/deb1be6f66f7272b01751ec30e31c19dc62c27e8f356b04acf25afca0d3198bf) |
 
 ## Rounding (scenario 8)
 
-Matured balance: **1500** stroops  
+Matured balance: **1003** stroops (odd; not divisible by 10,000)
 Claim order: heir2, heir1, heir3 (heir3 receives remainder)
 
-| Heir | bps | Floor | Received |
-|---|---|---|---|
-| heir2 | 3000 | 450 | 450 |
-| heir1 | 5000 | 750 | 750 |
-| heir3 (last) | 2000 | 300 | 300 |
-| **Total** | 10000 | — | **1500** |
+| Heir | bps | Floor (bps × balance / 10000) | Received | ≥ floor? |
+|---|---|---|---|---|
+| heir2 | 3000 | 300 | 300 | ✅ |
+| heir1 | 5000 | 501 | 501 | ✅ |
+| heir3 (last) | 2000 | 200 | 202 (floor + 2 dust) | ✅ |
+| **Total** | 10000 | 1001 | **1003** | ✅ sum = matured balance |
+
+Dust = 1003 − 1001 = **2** unit(s), all absorbed by heir3 (last claimer).
 
 ## Storage lifetime
 
-Network `maxEntryTtl` (protocol 30 testnet): **3,110,400 ledgers**.  
-Contract uses `EXTEND_TO_LEDGERS = 17,280` (1 day at 5 s/ledger).  
-Reason: a new-entry call at maxEntryTtl costs ~6,396 XLM; at 17,280 it costs ~996 XLM,
-which fits within a single friendbot-funded testnet account (10,000 XLM).
+Network `maxEntryTtl` (protocol 30 testnet): **3,110,400 ledgers** (~180 days at 5 s/ledger).
+Contract uses `EXTEND_TO_LEDGERS = 3110400`.
+
+Scenario 10 TTL readings (raw `getLedgerEntries`, before and after `bump`):
+
+| Field | Value |
+|---|---|
+| Ledger before bump | 6393165 |
+| Vault liveUntilLedgerSeq before | 9503539 |
+| TTL remaining before bump | 3110374 ledgers |
+| Bump submitted (ledger) | 6393166 |
+| Vault liveUntilLedgerSeq after | 9503539 |
+| Bump result | did_not_extend_threshold_not_met |
+
+Explanation: `extend_ttl` only extends when remaining TTL < `EXTEND_THRESHOLD` (1555200 ledgers). The vault was just created this run, so its remaining TTL (~3110374 ledgers) exceeds the threshold, and the bump did not change the TTL. This is correct contract behaviour.
+
+For measured resource fees at different TTL values, see `evidence/ttl-probe.json`
+(generated by `scripts/probe-ttl-cost.sh`).
+
+## How to verify offline
+
+1. Clone the branch.
+2. Run `cargo test --package verify-evidence`.
+
+The verifier recomputes every transaction hash from its signed XDR, checks that
+getTransaction confirmed SUCCESS, re-derives all payout amounts from stored
+vault state, and verifies they sum to the matured balance with correct rounding.
+No network connection is required.

@@ -2040,6 +2040,7 @@ dependencies = [
  "hex",
  "serde_json",
  "sha2",
+ "stellar-xdr",
 ]
 
 [[package]]
