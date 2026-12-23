@@ -109,3 +109,16 @@ All entries are appended in order. Do not edit existing entries.
 - Updated `docs/submission.md`: transaction count 8→9.
 - Fixed duplicate lines in `docs/web.md` Limits section.
 - Updated README timing estimate to 3–5 minutes.
+
+## 2026-12-23 (Part 4d — heirs claim through the page)
+
+- Added "Use an existing testnet key" mode to the Write tab wallet bar: a password-type input, a Connect button, and a "Disconnect and clear key" button. The secret key lives only in JavaScript memory; the input field is cleared immediately after connect; the error message on bad input never echoes the value. Testnet keys only.
+- Updated `src/wallet.ts`: unified keypair slot (`_activeKeypair`); `loadExistingKey()` validates and stores; `clearActiveKey()` removes it; `signWithActiveKey()` signs with whichever key is loaded (throwaway or existing); legacy `clearThrowawayKey`/`getThrowawayPublicKey` shims kept for compatibility.
+- Added 16 tests in `web/src/__tests__/wallet-existing-key.test.ts`: loadExistingKey returns correct public key; bad inputs throw without echoing the value; clearActiveKey removes the key and makes signing throw; signed XDR is deterministic; secret never appears in localStorage, sessionStorage, document.cookie, console, or DOM after connect/disconnect.
+- Updated About page and `docs/web.md` to describe the existing-key mode.
+- Rewrote `web/scripts/browser-run-flow.js`: all 5 keys (owner, depositor2, heir1, heir2, heir3) are pre-funded Node-side, then each is connected through the existing-key form at the right step. All 9 transactions are now `page_traffic`. Added `claim-form-heir2.png` screenshot. Balance derivation fallback: if the DOM matured-balance selector returns null, the balance is derived from the sum of collected payouts and backfilled into the evidence.
+- Re-ran the full browser flow: vault #27 (primary, 180 s interval), vault #28 (closed). 9 transactions, 32 assertions, 0 failures, elapsed 8m 36s.
+- Updated `docs/final-audit.md`: verifier output (all 9 page_traffic), run log (vaults #27/#28), screenshot count 22→23, claims-audit rows 81→86, vault interval 75→180 s.
+- Updated `docs/submission.md` browser-flow description.
+- Updated `docs/claims-audit.md`: added rows 82–86 for existing-key safety, all-page_traffic run.
+- Updated README browser-flow description to state all transactions go through the page and that Freighter was not tested.

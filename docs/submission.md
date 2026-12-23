@@ -19,7 +19,9 @@ cd web && npx playwright install chromium
 # Full offline checks (no network):
 cd web && npm ci && npm run typecheck && npm run lint && npm run test
 
-# Click-driven browser flow (creates vault, captures countdown, claims, closes):
+# Click-driven browser flow (creates vault, connects each key via "Use existing key",
+# deposits by owner, deposits by depositor2, heartbeat, claims by heir2/heir1/heir3,
+# creates and closes a second vault — all through the page):
 cd web && npm run build && npm run e2e:browser:flow
 
 # Verify the browser-run evidence (offline):
