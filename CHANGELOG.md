@@ -2,6 +2,11 @@
 
 All entries are appended in order. Do not edit existing entries.
 
+## 2026-12-23
+
+- README: replaced Pages placeholder URL with live link https://salomie-coder.github.io/heirloom-vault/.
+- docs/claims-audit.md claim 81: added live URL to evidence column.
+
 ## 2026-12-23 (Part 3 — web dashboard)
 
 - Added `web/` directory with a TypeScript/Vite static dashboard. No backend, no CDN, no tracking. Testnet only, unaudited.
