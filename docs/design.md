@@ -105,23 +105,23 @@ Extends the storage TTL for this vault to the maximum persistent lifetime. Anyon
 ## Storage lifetime
 
 **Constants:**
-- `EXTEND_TO_LEDGERS = 17_280` (1 day at 5 s/ledger). The network's `maxEntryTtl` as read
-  from protocol 30 testnet is 3,110,400 ledgers (~180 days). Extending to that maximum was
-  tested in the live Part 2 deploy; a deploy+init pair at maxEntryTtl cost ~6,396 XLM in
-  resource fees on testnet (observed 2026-12-22). The testnet friendbot gives 10,000 XLM
-  per account; this fits for a single pair but leaves little room for the full demo sequence.
-  To fit the demo in one account, `EXTEND_TO_LEDGERS` is set to 17,280 (1 day), which costs
-  ~996 XLM per new-entry call. A production deployment that can fund the rent should use a
-  larger value. The contract logic is correct at any value; this constant only controls how
-  long data persists without a manual `bump`.
-- `EXTEND_THRESHOLD = 8_640` (12 hours) — extend only when the remaining TTL has fallen
-  below this, saving CPU on rapid successive calls.
+- `EXTEND_TO_LEDGERS = 3_110_400` — the protocol-30 testnet network `maxEntryTtl`
+  (~180 days at 5 s/ledger). Measured resource fees for `create_vault` at this value:
+  - Simulation `minResourceFee`: 1,968,128 stroops = 0.1968128 XLM
+  - Ledger-confirmed `feeCharged` (from `resultXdr`): 1,708,096 stroops = 0.1708096 XLM
+  - Both `maxEntryTtl` (3,110,400) and `maxEntryTtl − 1` (3,110,399) were accepted by
+    the network with equal cost. Source: `scripts/probe-ttl-cost.sh`, results in
+    `evidence/ttl-probe.json`.
+  - The friendbot gives 10,000 XLM per account; a single `create_vault` call at the
+    maximum TTL costs ~0.17 XLM, well within that budget.
+- `EXTEND_THRESHOLD = 1_555_200` (~90 days, half of `EXTEND_TO_LEDGERS`) — extend only
+  when the remaining TTL has fallen below this, saving CPU on rapid successive calls.
 
 Every function that reads or writes a vault extends the persistent TTL of that vault's entry to `EXTEND_TO_LEDGERS` ledgers if the remaining TTL has fallen below `EXTEND_THRESHOLD`. The contract instance TTL is extended on every call.
 
-**What is guaranteed:** vault data will not expire as long as any vault function is called at least once every ~6 months.
+**What is guaranteed:** vault data will not expire as long as any vault function is called at least once every ~180 days.
 
-**What is not guaranteed:** if no one calls any vault function (including `bump`) for longer than the maximum persistent TTL (~6 months), the ledger may evict the data. The vault would then be unrecoverable. This is a property of the Stellar ledger, not of this contract. The README describes this.
+**What is not guaranteed:** if no one calls any vault function (including `bump`) for longer than `maxEntryTtl` (~180 days), the ledger may evict the data. The vault would then be unrecoverable. This is a property of the Stellar ledger, not of this contract. The README describes this.
 
 ---
 

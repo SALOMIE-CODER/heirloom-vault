@@ -6,15 +6,16 @@ A Soroban smart contract that holds a Stellar asset for its owner and distribute
 
 ## Live deployment (testnet)
 
+The contract address and transaction links below are written by `scripts/demo.sh` after each run. Run the demo to generate new evidence; the values shown here will be from the most recent run committed to this branch.
+
 | Field | Value |
 |---|---|
-| Contract | [`CA4QAKNVJPTO27F4TYB4NHCRG24TXMC3DPGCRIT4J6U6HPW35YAO47BU`](https://stellar.expert/explorer/testnet/contract/CA4QAKNVJPTO27F4TYB4NHCRG24TXMC3DPGCRIT4J6U6HPW35YAO47BU) |
-| Deploy tx | [`940b0eab...`](https://stellar.expert/explorer/testnet/tx/940b0eab63ead5b30567ab2dc817ef208e4296fed9dccff4c74173cf3e34f27c) |
-| Init tx | [`5ebcce9f...`](https://stellar.expert/explorer/testnet/tx/5ebcce9f91b8645087a6350da5d51b5a1634fec907fb59ae5b819271577a3a6d) |
-| Example claim tx | [`7de5fd16...`](https://stellar.expert/explorer/testnet/tx/7de5fd16af381347a9d2f7c8ec95aef5ad0aee5d423cc6e2716f5c3f7049d019) |
-| Close tx | [`cb2ab098...`](https://stellar.expert/explorer/testnet/tx/cb2ab098d9e906052920ccfd53683da007302cba4530641431a036728eb8c9bc) |
-| WASM sha256 | `dd57ce4295cadbf2236194afc066cf486fbd5e3a0a9843cc0df834424d94af44` |
-| Run time | 2026-12-22T19:32:53Z |
+| Contract | [`CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7`](https://stellar.expert/explorer/testnet/contract/CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7) |
+| Deploy tx | [`37655dc8...`](https://stellar.expert/explorer/testnet/tx/37655dc8b08be28a16b79bc29749839c854d3209b7409995dde971bc130b8df0) |
+| Init tx | [`198a29da...`](https://stellar.expert/explorer/testnet/tx/198a29da7d76b1353e9d909b3be24a1c65e4277ac227e842bc3ef89382b464bb) |
+| Bump tx | [`deb1be6f...`](https://stellar.expert/explorer/testnet/tx/deb1be6f66f7272b01751ec30e31c19dc62c27e8f356b04acf25afca0d3198bf) |
+| WASM sha256 | `454dc39dea9b42633034388b99ab22c85637758e5e78b1fe7f5fce551e6a0333` |
+| Run time | 2026-12-23T01:31:29Z |
 
 See [`evidence/run.json`](evidence/run.json) for the full run record and [`docs/live-proof.md`](docs/live-proof.md) for a human-readable summary.
 
@@ -38,13 +39,36 @@ Run the full live demo on testnet (requires `stellar` CLI, `curl`, `python3`):
 
 This builds the WASM, creates fresh throwaway accounts via friendbot, deploys a **new** contract instance, initialises it, runs all 10 scenarios, and writes `evidence/run.json` and `docs/live-proof.md`. Every run creates new accounts and a new contract id — nothing is cached between runs.
 
-The demo uses `min_interval_secs=30` and vault intervals of 75 seconds so the full run completes in about 3 minutes. **These short intervals are not safe for real funds.** A production deployment should use intervals measured in days or weeks.
+The demo uses `min_interval_secs=30` and vault intervals of 75 seconds so the full run completes in about 3–4 minutes.
 
-Verify the stored evidence offline (no network required):
+**These short intervals are not safe for real funds.** A production deployment should use intervals measured in days or weeks.
+
+Vault 1 is funded with 1,003 stroops (odd, not divisible by 10,000) across two deposits, to show rounding on the ledger. After claims by heir2, heir1, heir3 (in that order), heir3 (last claimer) receives the floor plus the rounding remainder. The verifier re-derives this arithmetic from the stored vault state.
+
+## Measure TTL costs
+
+```
+./scripts/probe-ttl-cost.sh
+```
+
+This deploys fresh probe contracts with four different `EXTEND_TO_LEDGERS` values (3,110,400 / 3,110,399 / 518,400 / 17,280), simulates and submits `create_vault`, and records the raw `simulateTransaction` and `getTransaction` responses in `evidence/ttl-probe.json`. Run this independently of the demo.
+
+## Offline evidence verification
 
 ```
 cargo test --package verify-evidence
 ```
+
+This verifier, without any network connection:
+
+- recomputes every transaction hash from its stored signed-XDR envelope using the `stellar-xdr` crate and asserts it equals the recorded hash;
+- decodes each `resultXdr` and asserts the transaction succeeded (status=SUCCESS);
+- re-derives the rounding payouts from the stored vault balance and bps values and checks they sum to the matured balance;
+- re-derives the heartbeat deadline movement from the stored before/after reads;
+- asserts the matured balance is odd and not divisible by 10,000;
+- fails if any required field is missing.
+
+The tamper test `hash_recomputation_detects_one_byte_change` demonstrates that flipping one byte of a stored signed envelope produces a different hash (or invalid XDR), so the verifier cannot be fooled by a modified envelope.
 
 ## Demo interval warning
 
@@ -56,7 +80,6 @@ The `min_interval_secs` parameter is set once when the contract is deployed. For
 - The contract is not audited. No security review has been done.
 - The testnet is periodically reset; the deployed contract will not survive a reset.
 - The demo accounts are throwaway; no real funds are at risk.
-- The WASM upload step was skipped on this run (the WASM was already on-chain from a prior run). The contract code is the same WASM whose sha256 is recorded above.
 
 ## How to run the tests
 
@@ -64,7 +87,7 @@ The `min_interval_secs` parameter is set once when the contract is deployed. For
 cargo test
 ```
 
-This runs all offline tests (54 contract tests + 7 offline evidence-verification tests) using the Soroban test utilities. No network connection is required. The evidence-verification tests skip gracefully if `evidence/run.json` does not exist.
+This runs all offline tests (56 contract tests + offline evidence-verification tests) using the Soroban test utilities. No network connection is required. The evidence-verification tests fail when `evidence/run.json` does not exist (run `demo.sh` first) or when it contains the old evidence format (run `demo.sh` again from this branch).
 
 ## Other checks
 
@@ -81,9 +104,22 @@ stellar contract build
 
 ## Storage lifetime
 
-Vault data is stored in Soroban persistent storage, extended to `EXTEND_TO_LEDGERS = 17,280` ledgers (~1 day at 5 s/ledger) on every vault-touching call. The network's `maxEntryTtl` as read from protocol 30 testnet is 3,110,400 ledgers (~180 days). The contract uses a smaller value because a new-entry call at `maxEntryTtl` costs ~6,396 XLM in resource fees on testnet; at 17,280 it costs ~996 XLM, which fits within a single friendbot-funded account (10,000 XLM). A production deployment that can fund the rent should use a larger value.
+Vault data is stored in Soroban persistent storage, extended to `EXTEND_TO_LEDGERS = 3,110,400` ledgers (~180 days at 5 s/ledger) on every vault-touching call. This equals the protocol-30 testnet network `maxEntryTtl`.
 
-If no one calls any vault function for longer than `EXTEND_TO_LEDGERS` ledgers, the ledger may evict the data. Call `bump(vault_id)` periodically to prevent expiry for vaults holding real value.
+Measured resource fees (from `evidence/ttl-probe.json`, `scripts/probe-ttl-cost.sh`):
+
+| EXTEND_TO | minResourceFee (sim) | feeCharged (ledger) | Accepted? |
+|---|---|---|---|
+| 3,110,400 (max) | 1,968,128 stroops = 0.1968 XLM | 1,708,096 stroops = 0.1708 XLM | ✅ SUCCESS |
+| 3,110,399 | 1,968,128 stroops = 0.1968 XLM | 1,708,096 stroops = 0.1708 XLM | ✅ SUCCESS |
+| 518,400 | 338,962 stroops = 0.0339 XLM | — | sim only |
+| 17,280 | 89,156 stroops = 0.0089 XLM | — | sim only |
+
+Arithmetic: stroops / 10,000,000 = XLM. Source: `evidence/ttl-probe.json`.
+
+The contract uses the full maximum so vault data persists for ~180 days without a manual `bump`. The friendbot gives 10,000 XLM per account; a single `create_vault` at the maximum TTL costs ~0.17 XLM, well within that budget.
+
+If no one calls any vault function for longer than ~180 days, the ledger may evict the data. Call `bump(vault_id)` periodically to prevent expiry for vaults holding real value.
 
 ## Layout
 
@@ -91,18 +127,20 @@ If no one calls any vault function for longer than `EXTEND_TO_LEDGERS` ledgers, 
 Cargo.toml                      workspace
 contracts/heirloom-vault/
   src/lib.rs                    contract
-  src/test.rs                   tests (54 tests)
+  src/test.rs                   tests (56 tests, includes TTL constant pin)
   Cargo.toml
 verify-evidence/
-  tests/verify_evidence.rs      offline evidence verification (7 tests)
+  tests/verify_evidence.rs      offline evidence verification
   Cargo.toml
 docs/design.md                  function-by-function description and decisions
 docs/threat-notes.md            threat model
 docs/live-proof.md              generated live-run summary
 docs/claims-audit.md            factual claims mapped to code/tests/evidence
 scripts/demo.sh                 one-command testnet demo
+scripts/probe-ttl-cost.sh       TTL cost probe (generates evidence/ttl-probe.json)
 scripts/check-claims            offline claims-audit checker
-evidence/run.json               live run evidence
+evidence/run.json               live run evidence (includes signed XDR for every tx)
+evidence/ttl-probe.json         raw simulation and submission results for 4 TTL values
 CHANGELOG.md
 LICENSE
 .github/workflows/ci.yml

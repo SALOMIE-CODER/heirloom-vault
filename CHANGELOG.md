@@ -2,6 +2,29 @@
 
 All entries are appended in order. Do not edit existing entries.
 
+## 2026-12-23 (Part 2b — scenario 10 TTL fix and evidence rebuild)
+
+- Fixed scenario 10 to read vault persistent entry and contract instance entry via raw `getLedgerEntries` before and after `bump`, recording real `liveUntilLedgerSeq`, current ledger, and TTL remaining. Removed the placeholder calculation that inferred TTL from creation time.
+- Added `vault_live_until_before_bump`, `vault_live_until_after_bump`, `vault_ttl_remaining_before_bump`, `bump_result`, `le_before_raw`, `le_after_raw` fields to scenario 10.
+- Added `ttl_readings_from_get_ledger_entries` test to verify-evidence: re-derives TTL remaining, checks bump result matches threshold logic, asserts raw `getLedgerEntries` responses are present.
+- Updated `all_required_scenario_keys_present` to require the new scenario 10 fields.
+- Deleted old `evidence/run.json` and `docs/live-proof.md`; ran demo end-to-end once; committed new evidence.
+- Fixed live-proof.md TTL section to show actual `liveUntilLedgerSeq` readings from the ledger.
+
+- Measured real resource fees for `create_vault` at four TTL values using `scripts/probe-ttl-cost.sh`. Results in `evidence/ttl-probe.json`:
+  - EXTEND_TO=3,110,400 (network max): sim minResourceFee=1,968,128 stroops=0.1968128 XLM; ledger feeCharged=1,708,096 stroops=0.1708096 XLM; **accepted (SUCCESS)**
+  - EXTEND_TO=3,110,399: same fees; **accepted (SUCCESS)**
+  - Previous claims of "~6,396 XLM" and "~996 XLM" were unit errors (stroops mistaken for XLM); removed from all docs and code comments.
+- Raised `EXTEND_TO_LEDGERS` from 17,280 to 3,110,400 (network `maxEntryTtl`); `EXTEND_THRESHOLD` from 8,640 to 1,555,200. Both accepted at normal cost (~0.17 XLM).
+- Added `test_extend_to_ledgers_equals_network_max` to pin the constant; all 56 tests pass.
+- Rewrote `scripts/demo.sh` to record, for every submitted transaction: unsigned XDR, signed XDR, raw `getTransaction` response (including `resultXdr` with `feeCharged`).
+- Vault 1 funded with 1,003 stroops (odd, not divisible by 10,000); heirs 5000/3000/2000 bps; claim order heir2→heir1→heir3; heir3 (last) receives 202 (floor 200 + 2 dust).
+- Added `already_settled` record (AlreadySettled #18) after all heirs have claimed.
+- Scenario 10 records raw `simulateTransaction` response before bump, showing `liveUntilLedgerSeq` from `stateChanges`; honest note that threshold was not met for a fresh vault.
+- Scenario 1 records raw `getLedgerEntries` response for the WASM code entry, proving the code exists on-chain.
+- Rewrote `verify-evidence`: recomputes every tx hash from signed XDR using `stellar-xdr` crate; decodes `resultXdr` for SUCCESS; re-derives all payout amounts and floors; checks rounding properties; demonstrates one-byte-change tamper detection; network-free.
+- Updated `docs/design.md`, `docs/threat-notes.md`, `docs/claims-audit.md`, `lib.rs`, `README.md` with measured fee figures and new constant; removed all unproven cost claims.
+
 ## 2026-12-22 (Part B — live run)
 
 - Deployed contract to Stellar testnet: `CA4QAKNVJPTO27F4TYB4NHCRG24TXMC3DPGCRIT4J6U6HPW35YAO47BU`.

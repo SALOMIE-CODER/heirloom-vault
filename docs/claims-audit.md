@@ -51,9 +51,15 @@ The table uses these reference formats:
 | 38 | Claims summed to matured balance on testnet | evidence:scenario_8 |
 | 39 | Close returned balance to owner on testnet | evidence:scenario_9 |
 | 40 | Storage bump transaction confirmed on testnet | evidence:scenario_10 |
-| 41 | EXTEND_TO_LEDGERS = 17280 (1 day) chosen for testnet affordability | contracts/heirloom-vault/src/lib.rs |
-| 42 | Network maxEntryTtl = 3110400 (protocol 30 testnet) | docs/design.md |
+| 41 | EXTEND_TO_LEDGERS = 3_110_400 (network maxEntryTtl, protocol 30) | contracts/heirloom-vault/src/lib.rs |
+| 42 | Network maxEntryTtl = 3,110,400 (protocol 30 testnet); create_vault at max TTL costs 1,708,096 stroops (0.1708096 XLM) confirmed on-chain | evidence/ttl-probe.json |
 | 43 | init has no authorization; anyone can initialize | docs/threat-notes.md |
 | 44 | Demo uses min_interval_secs=30 seconds (not safe for real funds) | README.md |
 | 45 | get_vault, status, claimable extend storage TTL | docs/design.md |
 | 46 | Cargo.lock is committed for reproducible builds | Cargo.lock |
+| 47 | Vault 1 matured balance is odd and not divisible by 10,000; last claimer receives rounding remainder | evidence:scenario_8 |
+| 48 | AlreadyClaimed is recorded while another heir is still pending | evidence:scenario_8 |
+| 49 | AlreadySettled is recorded after all heirs have claimed | evidence:scenario_8 |
+| 50 | TTL probe confirmed create_vault at maxEntryTtl (3,110,400) succeeds on testnet | evidence/ttl-probe.json |
+| 51 | WASM code ledger entry exists on testnet (wasm_code_ledger_entry in scenario_1) | evidence:scenario_1 |
+| 52 | Every submitted transaction has a stored signed XDR envelope in evidence | evidence:scenario_2 |

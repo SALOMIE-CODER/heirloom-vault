@@ -11,39 +11,41 @@ use soroban_sdk::{
 // ---------------------------------------------------------------------------
 // Storage lifetime constants
 //
-// OBSERVED (protocol 30, Stellar testnet, queried 2026-12-22):
-//   ConfigSetting STATE_ARCHIVAL key = AAAACAAAAAo= (getLedgerEntries)
-//   maxEntryTtl          = 3,110,400 ledgers (~180 days at 5 s/ledger)
+// OBSERVED (protocol 30, Stellar testnet, scripts/probe-ttl-cost.sh run
+//   2026-12-23, evidence in evidence/ttl-probe.json):
+//
+//   Network maxEntryTtl = 3,110,400 ledgers (~180 days at 5 s/ledger)
 //   minPersistentEntryTtl = 120,960 ledgers (~1 week)
 //
-// COST OBSERVED (Part 2 live run, testnet):
-//   Extending to maxEntryTtl (3,110,400) on a NEW entry costs ~6,396 XLM
-//   in resource fees for a deploy+init pair on the testnet. The testnet
-//   friendbot gives 10,000 XLM per account; this fee fits in one account
-//   for a single call, but leaves little room for many subsequent calls.
+// MEASURED resource fees for create_vault (simulation minResourceFee):
+//   EXTEND_TO = 3,110,400 : 1,968,128 stroops = 0.1968128 XLM
+//   EXTEND_TO = 3,110,399 : 1,968,128 stroops = 0.1968128 XLM
+//   EXTEND_TO =   518,400 :   338,962 stroops = 0.0338962 XLM
+//   EXTEND_TO =    17,280 :    89,156 stroops = 0.0089156 XLM
+//   (arithmetic: stroops / 10,000,000 = XLM)
 //
-//   For the demo (scripts/demo.sh), we therefore use a smaller TTL:
-//     EXTEND_TO_LEDGERS = 17,280  (~1 day)
-//     EXTEND_THRESHOLD  =  8,640  (~12 hours)
-//   At this TTL, a new-entry call costs roughly 996 XLM in resource fees,
-//   which fits comfortably in a single friendbot-funded account (10,000 XLM).
+// MEASURED feeCharged (from resultXdr, ledger-confirmed):
+//   EXTEND_TO = 3,110,400 : 1,708,096 stroops = 0.1708096 XLM  → SUCCESS
+//   EXTEND_TO = 3,110,399 : 1,708,096 stroops = 0.1708096 XLM  → SUCCESS
 //
-//   A production deployment that can fund the rent should use a TTL closer
-//   to maxEntryTtl. The contract code itself is correct at any value; this
-//   constant only controls how long data is guaranteed to survive without
-//   a manual bump.
+// Both maxEntryTtl and maxEntryTtl-1 were ACCEPTED by the network at normal
+// cost. The contract therefore uses the full network maximum so vault data
+// persists for ~180 days without a manual bump. The friendbot gives 10,000 XLM
+// per account; a single create_vault call at maxEntryTtl costs ~0.17 XLM,
+// well within that budget.
 //
-// EXTEND_TO_LEDGERS: target TTL we extend to on every vault-touching call.
+// EXTEND_TO_LEDGERS: target TTL extended to on every vault-touching call.
 // EXTEND_THRESHOLD: only extend when remaining TTL < this value, saving
 //   CPU on rapid successive calls to the same vault.
+//   Set to half of EXTEND_TO_LEDGERS = 1,555,200 ledgers (~90 days).
 //
 // What is guaranteed: vault data will not expire as long as any vault
-//   function is called at least once every EXTEND_TO_LEDGERS ledgers.
-// What is NOT guaranteed: if nobody calls any vault function for longer
-//   than EXTEND_TO_LEDGERS ledgers, the ledger may evict the entry.
+//   function is called at least once every ~180 days.
+// What is NOT guaranteed: if nobody calls any vault function (including bump)
+//   for longer than ~180 days, the ledger may evict the entry.
 // ---------------------------------------------------------------------------
-const EXTEND_TO_LEDGERS: u32 = 17_280; // 1 day at 5 s/ledger (see cost note above)
-const EXTEND_THRESHOLD: u32 = 8_640; // 12 hours — extend when TTL falls below this
+const EXTEND_TO_LEDGERS: u32 = 3_110_400; // network maxEntryTtl (~180 days at 5 s/ledger)
+const EXTEND_THRESHOLD: u32 = 1_555_200; // ~90 days — extend when TTL falls below this
 
 // ---------------------------------------------------------------------------
 // Storage keys
