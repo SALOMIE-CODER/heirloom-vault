@@ -11,16 +11,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e:live": "node --experimental-vm-modules scripts/e2e-live.js",
-    "verify:ui": "node scripts/verify-ui-evidence.js",
-    "screenshots": "node scripts/screenshots.js"
+    "e2e:browser": "node scripts/browser-run.js",
+    "verify:ui": "node scripts/verify-ui-evidence.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "13.3.0",
     "@stellar/freighter-api": "6.0.2"
-  },
-  "allowScripts": {
-    "esbuild@0.25.12": true,
-    "esbuild@0.21.5": true
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

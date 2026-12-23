@@ -1,20 +1,24 @@
 # Demo script — 2-minute screen recording
 
 **Mode:** throwaway-key mode (no wallet extension required)  
-**Target:** testnet, using the deployed contract from `evidence/run.json`  
-**Interval:** 30 seconds so the vault matures during the recording  
+**Target:** testnet, using the deployed contract `CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7`  
+**Vault interval:** 30 seconds (the vault matures during the recording)  
+**Reference:** `web/evidence/ui-run.json` — the recorded live run this script is based on
 
-This script is based on the `e2e:live` run. Use the same vault ID and
-addresses that appear in `web/evidence/ui-run.json`.
+Timings measured during `npm run e2e:browser` (97s total). Browser load times
+depend on testnet latency; allow 5–10 s per vault load.
 
 ---
 
 ## Setup (before recording)
 
-1. `cd web && npm run build` — build the dashboard.
-2. `npx serve dist` or `npm run dev` — start a local server.
-3. Open the URL in a browser. Have `web/evidence/ui-run.json` open in a
-   text editor for reference.
+```
+cd web && npm run build
+npx serve dist -l 5173    # or: npm run dev
+```
+
+Open `http://localhost:5173/heirloom-vault/` in a browser.
+Have `web/evidence/ui-run.json` open in a text editor for reference.
 
 ---
 
@@ -22,125 +26,114 @@ addresses that appear in `web/evidence/ui-run.json`.
 
 ### 0:00 — Open the dashboard
 
-> "This is Heirloom Vault, a dead-man switch on the Stellar testnet. The banner
-> at the top makes clear: testnet only, unaudited, not for real funds."
+> "Heirloom Vault is a dead-man switch on Stellar testnet. The banner makes
+> clear: testnet only, unaudited, not for real funds."
 
 The Read page is visible. Point to the warning banner.
 
 ### 0:10 — Read a settled vault
 
-Enter the vault ID from the first vault in `ui-run.json` (the one that was
-created, deposited into, and had all three heirs claim).
+Enter contract `CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7` and
+vault ID `1` (from `evidence/run.json` — the vault where all three heirs claimed).
 
-> "I can read any vault's state without a wallet. Let me load the vault
-> from last run."
+> "I can read any vault's state without a wallet. Loading vault 1."
 
-Click **Load Vault**. The card appears showing:
-- Status: Settled
+Click **Load Vault** (~5 s to load from testnet). The card appears:
+- Status: **Settled**
 - Balance: 0 stroops
-- Matured balance: 1,001 stroops
-- Three heirs, all marked "✓ Yes" in the Claimed column.
+- Matured balance: 1,003 stroops
+- Three heirs, all marked ✓ in the Claimed column
 
-> "Status is Settled. All three heirs claimed. The matured balance was 1,001
-> stroops — not evenly divisible — so the last claimer received the rounding
-> remainder."
+> "Status is Settled. All three heirs claimed. Matured balance was 1,003
+> stroops — not evenly divisible by 10,000 — so the last claimer received
+> the floor plus the rounding remainder: 202 stroops. Total paid: 1,003."
 
-### 0:30 — Switch to Write, connect throwaway key
+### 0:30 — Read a matured vault
+
+Enter vault ID `0` and click **Load Vault**.
+
+> "Vault 0 matured but no heir has claimed yet. Status is Matured, three
+> heirs shown with claimed=No."
+
+Scroll to the countdown block. It shows 0 or negative seconds (past deadline).
+
+### 0:50 — Write view: create form
 
 Click **Write** in the navigation.
 
-Click **Use a throwaway testnet key**.
+> "The write view has four operations: Create, Deposit, Heartbeat, and Close.
+> The UI builds and simulates each transaction before asking you to sign."
 
-> "I'm generating a one-time keypair in the browser. The secret key never
-> leaves memory. The friendbot is funding it now."
+Point to the Create form. Fill in:
+- Token: (token contract from `evidence/run.json`)
+- Interval: `30`
+- Three heirs: addresses from `ui-run.json` with shares 33.33 / 33.33 / 33.34
 
-Wait for the public key to appear. Point to it.
+> "Shares must sum to exactly 100%. I'm using an odd split across three heirs
+> to show the rounding rule."
 
-> "Only the public key is shown. Closing this tab destroys the key."
+Click **Build & Simulate**. The UI shows the estimated fee in XLM.
 
-### 0:50 — Create a new vault
+> "Simulation runs against the live network, no fee charged yet. The dashboard
+> shows the minimum resource fee."
 
-Click **Create Vault**.
+### 1:10 — Error demonstration
 
-Fill in the form:
-- Token: the token contract address from `evidence/run.json`
-- Interval: `30` seconds
-- Add three heirs with shares 33.33 / 33.33 / 33.34 (sum = 100.00%)
+Clear the vault ID and attempt to load.
 
-> "The heirs editor validates shares in real time. The sum must be exactly
-> 100%. I'm using three heirs with an odd split to show rounding."
+> "If I leave the vault ID empty and click Load Vault, the form rejects it
+> before making any network call."
 
-Click **Build & Simulate**.
+Enter vault ID `99999` and click **Load Vault**.
 
-> "The dashboard simulates the transaction first — no fee yet, no signing —
-> and shows the estimated fee in XLM."
+> "Vault 99999 does not exist. The UI shows the error name from the contract —
+> not a raw hex error code."
 
-Point to the fee estimate.
+### 1:25 — Active vault / countdown
 
-Click **Confirm & Sign**, then **Submit**.
+The UI live run evidence (`web/evidence/ui-run.json`) contains vault 2, created
+with a 30-second interval. Load it now.
 
-> "Signed with the throwaway key. Polling the network now."
+Enter the UI run contract (same contract) and vault ID `2`.
 
-Wait for confirmation. Point to the transaction hash and explorer link.
+> "Vault 2 was created during the live evidence run with a 30-second interval.
+> You can see the deadline, balance, and heirs."
 
-> "Confirmed. Here is the transaction hash and an explorer link."
+If the vault is still active: point to the countdown display updating every second.
+> "The countdown uses ledger time extrapolated from the last RPC fetch — not
+> the browser clock. The small note below the timer says so."
 
-### 1:15 — Deposit and heartbeat
+If the vault has matured: show the Matured status and explain:
+> "The 30-second interval means this vault matures quickly. For the demo we
+> show a live countdown in the recorded screenshots. For a real deployment
+> you would use days or weeks."
 
-Switch to **Deposit**. Enter vault ID and amount (e.g. 1001 stroops).
+### 1:45 — Calendar download
 
-> "Depositing 1,001 stroops — again, an odd number to force a rounding
-> remainder on claims."
+Navigate to an active vault or use vault 2. Scroll to **Owner Actions**.
 
-Simulate, confirm, submit. Wait for confirmation.
+Click **Add reminder to my calendar**.
 
-Switch to **Heartbeat**. Enter vault ID.
-
-> "Sending a heartbeat to reset the deadline."
-
-Simulate, confirm, submit. Wait for confirmation.
-
-### 1:35 — Wait for maturity
-
-Go back to the Read page and reload the vault.
-
-> "The countdown is running. This vault has a 30-second interval, so it will
-> mature soon. The countdown is based on ledger time, not the browser clock —
-> the note below the timer says so."
-
-Wait about 35 seconds (or use a vault that is already past its deadline from
-the evidence run).
-
-Reload the vault again.
-
-> "Status changed to Matured. The deadline passed."
-
-### 1:50 — Calendar reminder
-
-(If you loaded an active vault before it matured, show this step.)
-
-Scroll to the Owner Actions card and click **Add reminder to my calendar**.
-
-> "This downloads an .ics file with reminders 24 hours and 1 hour before the
-> deadline — a convenience, not a notification from the contract."
-
-Open the .ics file briefly to show the two events.
+> "This downloads a standard .ics file with two reminders: 24 hours and 1 hour
+> before the deadline. It is a convenience only — the contract does not send
+> notifications."
 
 ### 2:00 — About page
 
-Click **About** in the navigation. Scroll to the "What this does not do" list.
+Click **About**. Scroll to the limits section.
 
 > "The About page lists what the contract cannot do: no notifications, no
-> recovery if the heartbeat is missed, maturity is final, and the 30-second
-> interval here is for demonstration only — a real deployment should use
-> days."
+> recovery if the heartbeat is missed, maturity is irreversible, and the
+> short intervals here are for demonstration only."
 
 ---
 
-## Notes for the recording
+## Notes
 
-- Keep the tab's DevTools closed to avoid showing internal state.
-- The throwaway key public key is safe to show; the secret is never displayed.
-- Do not paste the vault ID before it appears on screen — let it load live.
-- The evidenced vault IDs and transaction hashes in `web/evidence/ui-run.json`
-  match what should appear on screen.
+- The throwaway keypair used in `e2e:live` is in memory only; closing the
+  tab discards it. The public key shown in `ui-run.json` is safe to show on
+  screen.
+- Do not paste the vault ID before it appears on screen — load it live.
+- Transaction hashes and addresses on screen should match `ui-run.json`.
+- Freighter wallet is required for the sign/submit step in the write path;
+  `e2e:live` bypasses this using the SDK directly (not through the browser).
