@@ -64,26 +64,31 @@ The table uses these reference formats:
 | 51 | verify:ui detects a one-byte mutation of a signed envelope (--tamper-envelope) | web/scripts/verify-ui-evidence.js |
 | 52 | verify:ui detects a one-stroops change to a stored payout (--tamper-payout) | web/scripts/verify-ui-evidence.js |
 | 53 | Real PNG screenshots captured by Playwright Chromium (not HTML fragments) in docs/screenshots/ | docs/screenshots/ |
-| 54 | Browser test loads vault 1 using only keyboard (Tab/Enter) | docs/browser-run-evidence.json |
-| 55 | Browser test: form rejects load when vault id is empty | docs/browser-run-evidence.json |
+| 54 | Browser flow test loads vault 1 using only keyboard (Tab/Enter) | web/evidence/browser-run.json |
+| 55 | Browser flow test: form rejects load when vault id is empty | web/evidence/browser-run.json |
 | 56 | Replay active-vault fixture uses real deadline 1798028103 from ui-run.json heartbeat | web/src/test-fixtures/rpc-responses.ts |
 | 57 | No fixture deadline is more than one year from its recorded ledger close time | web/src/__tests__/replay.test.ts |
-| 48 | AlreadyClaimed is recorded while another heir is still pending | evidence:scenario_8 |
-| 49 | AlreadySettled is recorded after all heirs have claimed | evidence:scenario_8 |
-| 50 | TTL probe confirmed create_vault at maxEntryTtl (3,110,400) succeeds on testnet | evidence/ttl-probe.json |
-| 51 | WASM code ledger entry exists on testnet (wasm_code_ledger_entry in scenario_1) | evidence:scenario_1 |
-| 52 | Every submitted transaction has a stored signed XDR envelope in evidence | evidence:scenario_2 |
-| 53 | Web dashboard is a static site — no backend, no database, no tracking | docs/web.md |
-| 54 | Dashboard reads vault state by simulating view functions (free, no signing) | docs/web.md |
-| 55 | Simulated reads do not extend storage TTL; use Bump to extend explicitly | docs/web.md |
-| 56 | Countdown is based on ledger close time, not browser clock | docs/web.md |
-| 57 | Throwaway key never stored in localStorage, sessionStorage, URL, or logs | web/src/wallet.ts |
-| 58 | Contract error codes are mapped to names; test parses lib.rs | web/src/__tests__/errors.test.ts |
-| 59 | Heirs editor validates: 1–10 heirs, bps sum=10000, no duplicates, owner not heir | web/src/__tests__/validation.test.ts |
-| 60 | Calendar .ics file has CRLF line endings, two events, UTC times | web/src/__tests__/ics.test.ts |
-| 61 | Fee conversion: 1 XLM = 10,000,000 stroops | web/src/__tests__/format.test.ts |
-| 62 | Replay tests feed XDR fixtures through loadVaultView; assert status, balance, heirs, claims | web/src/__tests__/replay.test.ts |
-| 63 | Payout arithmetic re-derived from evidence payouts | web/src/__tests__/payout.test.ts |
-| 64 | Stellar SDK pinned to 13.3.0 (supports protocol 30) | web/package.json |
-| 65 | Web CI job: install, typecheck, lint, test×2, build, secret scan | .github/workflows/ci.yml |
-| 66 | GitHub Pages deployment from main only, base path /heirloom-vault/ | .github/workflows/pages.yml |
+| 58 | Browser flow run captures live countdown (two screenshots, values differ) | web/evidence/browser-run.json |
+| 59 | Browser flow run downloaded .ics calendar file with 2 VEVENT entries | web/evidence/browser-run.json |
+| 60 | verify-browser-run detects a one-byte envelope mutation (--tamper-envelope) | web/scripts/verify-browser-run.js |
+| 61 | verify-browser-run detects a one-stroops change to a stored payout (--tamper-payout) | web/scripts/verify-browser-run.js |
+| 62 | Browser flow claim payouts (2640000+2640000+2720000) sum to matured balance (8000000) | web/evidence/browser-run.json |
+| 63 | AlreadyClaimed is recorded while another heir is still pending | evidence:scenario_8 |
+| 64 | AlreadySettled is recorded after all heirs have claimed | evidence:scenario_8 |
+| 65 | TTL probe confirmed create_vault at maxEntryTtl (3,110,400) succeeds on testnet | evidence/ttl-probe.json |
+| 66 | WASM code ledger entry exists on testnet (wasm_code_ledger_entry in scenario_1) | evidence:scenario_1 |
+| 67 | Every submitted transaction has a stored signed XDR envelope in evidence | evidence:scenario_2 |
+| 68 | Web dashboard is a static site — no backend, no database, no tracking | docs/web.md |
+| 69 | Dashboard reads vault state by simulating view functions (free, no signing) | docs/web.md |
+| 70 | Simulated reads do not extend storage TTL; use Bump to extend explicitly | docs/web.md |
+| 71 | Countdown is based on ledger close time, not browser clock | docs/web.md |
+| 72 | Throwaway key never stored in localStorage, sessionStorage, URL, or logs | web/src/wallet.ts |
+| 73 | Contract error codes are mapped to names; test parses lib.rs | web/src/__tests__/errors.test.ts |
+| 74 | Heirs editor validates: 1–10 heirs, bps sum=10000, no duplicates, owner not heir | web/src/__tests__/validation.test.ts |
+| 75 | Calendar .ics file has CRLF line endings, two events, UTC times | web/src/__tests__/ics.test.ts |
+| 76 | Fee conversion: 1 XLM = 10,000,000 stroops | web/src/__tests__/format.test.ts |
+| 77 | Replay tests feed XDR fixtures through loadVaultView; assert status, balance, heirs, claims | web/src/__tests__/replay.test.ts |
+| 78 | Payout arithmetic re-derived from evidence payouts | web/src/__tests__/payout.test.ts |
+| 79 | Stellar SDK pinned to 13.3.0 (supports protocol 30) | web/package.json |
+| 80 | Web CI job: install, typecheck, lint, test×2, build, secret scan | .github/workflows/ci.yml |
+| 81 | GitHub Pages deployment from main only, base path /heirloom-vault/ | .github/workflows/pages.yml |

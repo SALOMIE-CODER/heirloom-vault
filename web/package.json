@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "e2e:live": "node --experimental-vm-modules scripts/e2e-live.js",
     "e2e:browser": "node scripts/browser-run.js",
+    "e2e:browser:flow": "node scripts/browser-run-flow.js",
     "verify:ui": "node scripts/verify-ui-evidence.js"
   },
   "dependencies": {

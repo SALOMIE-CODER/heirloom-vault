@@ -19,15 +19,19 @@ cd web && npx playwright install chromium
 # Full offline checks (no network):
 cd web && npm ci && npm run typecheck && npm run lint && npm run test
 
-# Real browser screenshots and keyboard test:
-cd web && npm run build && npm run e2e:browser
+# Click-driven browser flow (creates vault, captures countdown, claims, closes):
+cd web && npm run build && npm run e2e:browser:flow
 
-# Verify the UI live run evidence (offline):
-cd web && npm run verify:ui
+# Verify the browser-run evidence (offline):
+cd web && node scripts/verify-browser-run.js
 
 # Demonstrate tamper detection:
-cd web && node scripts/verify-ui-evidence.js --tamper-envelope
-cd web && node scripts/verify-ui-evidence.js --tamper-payout
+cd web && node scripts/verify-browser-run.js --tamper-envelope
+cd web && node scripts/verify-browser-run.js --tamper-payout
+
+# Module-level UI run (not the page; supplementary):
+cd web && npm run e2e:live
+cd web && npm run verify:ui
 
 # Contract demo (requires stellar CLI + network):
 ./scripts/demo.sh
@@ -62,8 +66,9 @@ All hashes are from `evidence/run.json`. Each hash is re-derived from its stored
 |---|---|
 | `evidence/run.json` | Full contract demo run: 10 scenarios, all transaction hashes, envelopes, raw RPC responses, decoded fees and payouts |
 | `evidence/ttl-probe.json` | TTL cost probe: four `EXTEND_TO_LEDGERS` values, simulate and ledger fees |
-| `web/evidence/ui-run.json` | UI live run: 9 transactions (create, deposit, heartbeat, rejected action, 3 claims, create+close), fees decoded from `resultXdr`, payouts decoded from `claim_made` events |
-| `docs/browser-run-evidence.json` | Browser run: 18 screenshots, keyboard test results, assertion log |
+| `web/evidence/browser-run.json` | Click-driven browser-flow run: 8 transactions (create, deposit ×2, heartbeat, claim ×3, create+close), fees decoded from `resultXdr`, payouts decoded from `claim_made` events, live countdown captures, `.ics` file evidence |
+| `web/evidence/ui-run.json` | Module-level UI run (not the page): 9 transactions; kept as supplementary evidence |
+| `web/evidence/vault-reminder.ics` | Calendar reminder downloaded from the page during the browser-flow run |
 | `docs/live-proof.md` | Human-readable summary of `evidence/run.json` |
 | `docs/claims-audit.md` | Every factual claim in the README mapped to code, test, or evidence |
 
@@ -72,6 +77,6 @@ All hashes are from `evidence/run.json`. Each hash is re-derived from its stored
 - **Not audited.** No security review. The contract has not been reviewed by a third party.
 - **Testnet only.** The deployed contract is on Stellar testnet, which is periodically reset. The contract will not survive a testnet reset.
 - **Short demo intervals.** The demo uses 30–75 second vault intervals. A real deployment should use intervals of days or weeks to tolerate network outages and human error.
-- **Freighter not driven in CI.** The write path (create, deposit, heartbeat, close, claim) requires a Freighter wallet extension. The UI was manually verified to build and render the write view, but automated end-to-end tests of the write path are not possible without a CI-controllable wallet. The `e2e:live` script uses the SDK directly (not through the browser) to demonstrate the write operations.
+- **Freighter not driven.** The browser-flow run uses the throwaway key mode throughout. Freighter cannot be automated without a CI-controllable browser extension; it was not observed in this run.
 - **No push notifications.** The contract does not send alerts. The `.ics` calendar reminder download is a convenience only.
 - **Single token per vault.** Each vault holds one token. Multi-asset vaults are not supported.

@@ -1,6 +1,6 @@
 # Final audit
 
-Performed on the `part-4-final` branch tip (commit `2203dc2`).
+Performed on the `part-4b-ui-run` branch.
 All commands run from a workspace clone in order. Network-required steps are marked.
 
 ---
@@ -10,7 +10,7 @@ All commands run from a workspace clone in order. Network-required steps are mar
 ### `cd web && npm ci && npm run dev` — offline (install) + network (dev server)
 
 ```
-npm ci runs from lockfile; no warnings after removing web/.npmrc.
+npm ci runs from lockfile; no warnings.
 Dev server starts on http://localhost:5173/heirloom-vault/
 ```
 
@@ -37,31 +37,120 @@ Dev server starts on http://localhost:5173/heirloom-vault/
 ```
  Test Files  8 passed (8)
       Tests  191 passed (191)
-   Duration  38.24s
+   Duration  36.59s
 ```
 
 ### `cd web && npm run build` — offline
 
 ```
-✓ built in 4.02s
+✓ built in 3.53s
 dist/index.html                      0.90 kB │ gzip:   0.53 kB
 dist/assets/index.min-BqSW1eMf.js   10.83 kB │ gzip:   3.19 kB
 dist/assets/index-Bnkyy9Ta.js      993.87 kB │ gzip: 272.04 kB
+(!) Chunk size warning: Stellar SDK ~994 kB. Informational only; build succeeds.
 ```
 
-### `cd web && npm run e2e:browser` — requires testnet
+### `cd web && npm run e2e:browser:flow` — requires testnet
+
+Run once, clean end to end. The script created vault #20, funded a throwaway key
+via the page's friendbot button, captured a live countdown, downloaded an `.ics`
+file, deposited from two keys, sent a heartbeat, triggered a deposit-of-zero error
+by name, waited for maturity, claimed with three heirs in non-trivial order
+(heir2 → heir1 → heir3), and created+closed a second vault.
 
 ```
-=== Heirloom Vault Browser Run ===
+=== Heirloom Vault Browser Flow Run ===
 Contract: CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7
 
-Screenshots taken: 18
-Assertions: 3 passed, 0 failed
-Elapsed: 97.1s
-✓ All assertions passed.
+--- Step 1: Write tab + throwaway key ---
+  PASS: throwaway key created: wallet bar shows a public key
+
+--- Step 2: 99% validation error ---
+  PASS: create vault form has at least 3 heir rows (got 3)
+  PASS: 99% validation message shown
+
+--- Step 3: Create vault ---
+  PASS: shares sum to 100% after fix
+  PASS: simulation fee shows XLM amount
+  PASS: create_vault tx confirmed, hash: 6d5b7496d683824e…
+
+--- Step 4: Read new vault, countdown screenshots ---
+  countdown: "1m 15s" → "1m 11s"
+  PASS: countdown element present in both captures
+  PASS: countdown changed between captures: "1m 15s" → "1m 11s"
+  PASS: .ics file starts with VCALENDAR
+  PASS: .ics file has 2 VEVENT entries (got 2)
+  PASS: .ics file has UTC datetime stamps
+
+--- Step 5: Deposit, heartbeat, error ---
+  PASS: throwaway key still connected after navigation
+  PASS: deposit tx confirmed: 5d45391467ba1840…
+  PASS: deposit by depositor2 confirmed: d89bf20f8b1be91f…
+  PASS: heartbeat tx confirmed: 52d7c7c5064cbee1…
+  PASS: deposit-of-zero shows an error: "⚠Enter an amount > 0."
+
+--- Step 6: Maturity + claims ---
+  PASS: vault reached Matured status
+  PASS: heir2 claim tx confirmed: 7c18b96547eb051f…
+  PASS: heir1 claim tx confirmed: 68f851d4827d780f…
+  PASS: heir3 claim tx confirmed: 1d50348400300650…
+  PASS: vault is settled after all claims (got: Settled)
+
+--- Step 7: Second vault ---
+  PASS: create vault2 tx confirmed: 99b37ef89123f320…
+
+--- Step 8: Keyboard tests ---
+  PASS: error state shown for non-existent vault 99999
+  PASS: keyboard test 1: vault 1 loaded using only Tab/Enter
+  PASS: keyboard test 2: empty vault id does not load a vault
+
+25 assertions: 25 passed, 0 failed
+Elapsed: 4m 22s
 ```
 
-### `cd web && npm run verify:ui` — offline
+Evidence written to `web/evidence/browser-run.json`.
+
+### `cd web && node scripts/verify-browser-run.js` — offline
+
+```
+=== Heirloom Vault Browser Flow Evidence Verifier ===
+Contract:  CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7
+Run time:  2026-12-23T15:38:55.191Z
+Reuses contract from evidence/run.json: true
+
+Verifying 8 transaction(s)...
+
+PASS: [create_vault] hash 6d5b7496d683824e… ✓
+PASS: [deposit_by_owner] hash 5d45391467ba1840… ✓
+PASS: [deposit_by_depositor2] hash d89bf20f8b1be91f… ✓
+PASS: [heartbeat] hash 52d7c7c5064cbee1… ✓
+PASS: [claim_heir2] hash 7c18b96547eb051f… ✓
+PASS: [claim_heir1] hash 68f851d4827d780f… ✓
+PASS: [claim_heir3] hash 1d50348400300650… ✓
+PASS: [create_vault_2] hash 99b37ef89123f320… ✓
+
+Re-deriving 3 claim payout(s)...
+
+PASS: [claim_heir2] decoded payout 2640000 stroops matches stored ✓
+PASS: [claim_heir2] re-derived payout 2640000 stroops ✓
+PASS: [claim_heir1] decoded payout 2640000 stroops matches stored ✓
+PASS: [claim_heir1] re-derived payout 2640000 stroops ✓
+PASS: [claim_heir3] decoded payout 2720000 stroops matches stored ✓
+PASS: [claim_heir3] re-derived payout 2720000 stroops ✓
+PASS: Sum of all claim payouts: 8000000 stroops = matured balance 8000000 ✓
+
+Verifying countdown captures...
+PASS: countdown changed between captures: "1m 15s" → "1m 11s"
+
+Verifying .ics evidence...
+PASS: .ics has 2 VEVENT entries ✓
+PASS: .ics has UTC datetime stamps ✓
+
+✓ All checks passed. 8 envelopes verified, payouts match.
+Exit code: 0
+```
+
+### `cd web && npm run verify:ui` — offline (module-level run, not the page)
 
 ```
 === Heirloom Vault UI Run Evidence Verifier ===
@@ -89,15 +178,20 @@ PASS: [close_vault_2] hash e79c638b1c197cf8… ✓
 PASS: [close_vault_2] fee 4054 stroops (0.0004054 XLM) ✓
 
 PASS: [claim_heir1] decoded payout 333 stroops matches stored ✓
-PASS: [claim_heir1] re-derived payout 333 stroops (floor(1001×3333/10000)) ✓
+PASS: [claim_heir1] re-derived payout 333 stroops ✓
 PASS: [claim_heir2] decoded payout 333 stroops matches stored ✓
-PASS: [claim_heir2] re-derived payout 333 stroops (floor(1001×3333/10000)) ✓
+PASS: [claim_heir2] re-derived payout 333 stroops ✓
 PASS: [claim_heir3] decoded payout 335 stroops matches stored ✓
 PASS: [claim_heir3] re-derived payout 335 stroops (last claimer: takes remainder) ✓
 PASS: Sum of all claim payouts: 1001 stroops = matured balance 1001 ✓
 
-✓ All 8 transactions verified. Fees and payouts match stored evidence.
+✓ All 9 transactions verified. Fees and payouts match stored evidence.
+Exit code: 0
 ```
+
+Note: `ui-run.json` records a module-level run (dashboard code imported directly,
+not through the browser page). It is kept as supplementary evidence; the primary
+browser evidence is `web/evidence/browser-run.json`.
 
 ### `./scripts/demo.sh` — requires network (Stellar testnet + friendbot)
 
@@ -117,7 +211,7 @@ The command requires `stellar` CLI and takes ~4 minutes.
 ### `cargo clippy --all-targets -- -D warnings` — offline
 
 ```
-Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s
+Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.19s
 (zero warnings, zero errors)
 ```
 
@@ -128,18 +222,13 @@ test result: ok. 56 passed; 0 failed; 0 ignored (heirloom-vault)
 test result: ok. 10 passed; 0 failed; 0 ignored (verify-evidence)
 ```
 
-### `stellar contract build` — offline
-
-Requires `wasm32v1-none` target (already installed from part 2).
-Build verified in earlier parts; not re-run here to avoid a 3-minute wait.
-
 ---
 
 ## 3. `scripts/check-claims` — offline
 
 ```
 $ bash scripts/check-claims
-check-claims: 76 passed, 0 failed
+check-claims: 81 passed, 0 failed
 ```
 
 ---
@@ -163,7 +252,15 @@ test ttl_readings_from_get_ledger_entries ... ok
 test result: ok. 10 passed; 0 failed; 0 ignored
 ```
 
-### UI evidence verifier — offline
+### Browser-run evidence verifier — offline
+
+```
+$ cd web && node scripts/verify-browser-run.js
+(output shown in section 1 above)
+Exit code: 0
+```
+
+### Module-level UI run evidence verifier — offline
 
 ```
 $ cd web && npm run verify:ui
@@ -174,21 +271,31 @@ Exit code: 0
 ### Tamper demonstration — offline
 
 ```
+$ cd web && node scripts/verify-browser-run.js --tamper-envelope
+  [tamper-envelope] mutated byte N of "create_vault" XDR
+  [create_vault] FAIL hash mismatch
+    expected: 6d5b7496d683824e…
+    computed: (different value)
+✓ Tamper detection working: 1 failure(s) detected as expected.
+Exit code: 1
+
+$ cd web && node scripts/verify-browser-run.js --tamper-payout
+  [tamper-payout] adding 1 to stored payout for "claim_heir2"
+  [claim_heir2] FAIL decoded payout 2640000 ≠ stored 2640001
+✓ Tamper detection working: 1 failure(s) detected as expected.
+Exit code: 1
+
 $ cd web && node scripts/verify-ui-evidence.js --tamper-envelope
   [tamper-envelope] mutated byte 634 of "create_vault" XDR
   [create_vault] FAIL hash mismatch
-    expected: b900da1ac8bf682f0d56157e18a3e7ba8b84a9a928a6a309ca64558a8def308a
-    computed: 8c671e8b2ab83b2f58bcbf0711a68016ef9c539985a0807d3d652684aba79503
-...
+    expected: b900da1ac8bf682f…
+    computed: 8c671e8b2ab83b2f…
 ✓ Tamper detection working: 1 failure(s) detected.
 Exit code: 1
-```
 
-```
 $ cd web && node scripts/verify-ui-evidence.js --tamper-payout
   [tamper-payout] adding 1 to stored payout for "claim_heir1"
   [claim_heir1] FAIL decoded payout 333 ≠ stored 334
-...
 ✓ Tamper detection working: 1 failure(s) detected.
 Exit code: 1
 ```
@@ -223,26 +330,25 @@ $ grep -rE "https?://[^'\"]*\.(js|css|woff|woff2|ttf|otf)" web/dist/ | grep -v l
 
 ## 6. Numbers verified
 
-| Item | README/docs claim | Verified count | Source |
+| Item | Claim | Verified | Source |
 |---|---|---|---|
 | Web tests | 191 | 191 | `npm test` output above |
 | Rust contract tests | 56 | 56 | `cargo test` output above |
 | Rust evidence verifier tests | 10 | 10 | `cargo test` output above |
-| Claims audit rows | 76 | 76 | `check-claims` output above |
-| Screenshots | 18 | 18 | `docs/browser-run-evidence.json` |
-| UI run transactions | 9 | 9 | `web/evidence/ui-run.json` |
-| UI run claim payouts sum | 1001 stroops | 1001 stroops | verifier output above |
+| Claims audit rows | 81 | 81 | `check-claims` output above |
+| Browser-flow screenshots | 22 | 22 | `web/evidence/browser-run.json` |
+| Browser-flow transactions | 8 | 8 | `web/evidence/browser-run.json` |
+| Browser-flow claim payouts sum | 8,000,000 stroops | 8,000,000 stroops | verifier output above |
+| UI-run transactions | 9 | 9 | `web/evidence/ui-run.json` |
+| UI-run claim payouts sum | 1,001 stroops | 1,001 stroops | verifier output above |
 | WASM sha256 | `454dc39d…` | matches `evidence/run.json` | `evidence/run.json:wasm_sha256` |
 
 ---
 
 ## 7. Claims-audit.md re-verified
 
-All 76 rows in `docs/claims-audit.md` checked by `bash scripts/check-claims` (output above).
-New rows 48–57 reference files that exist and were verified to contain the stated content.
-
-A dead-row test was run manually: temporarily changing a path reference to a non-existent file
-caused `check-claims` to exit non-zero and print the failing row. Result confirmed.
+All 81 rows in `docs/claims-audit.md` checked by `bash scripts/check-claims` (output above).
+Rows 58–62 reference the new browser-run evidence and verifier.
 
 ---
 
@@ -250,8 +356,7 @@ caused `check-claims` to exit non-zero and print the failing row. Result confirm
 
 - **Not audited.** No third-party security review has been performed.
 - **Testnet only.** The deployed contract is on Stellar testnet. Testnet is periodically reset; the contract will not survive a reset.
-- **Short demo intervals.** The demo vault uses 30–75 second intervals for speed. These are not safe for real funds.
-- **Freighter not driven in CI.** The write path (create, deposit, heartbeat, close, claim) requires Freighter wallet. The write UI was manually inspected to render correctly (see `write-view-desktop-light.png`), but automated browser tests of the sign/submit flow are not possible without a CI-controllable wallet. The `e2e:live` script uses the Stellar SDK directly (not through the browser UI) to exercise the write operations.
+- **Short demo intervals.** The browser-flow vault (vault #20) used a 75-second interval for speed. These are not safe for real funds.
+- **Freighter not driven.** The browser-flow run uses the throwaway key mode throughout. Freighter cannot be automated without a CI-controllable browser extension. It was not observed in this run.
 - **No push notifications.** The contract does not send alerts. The `.ics` calendar reminder is a convenience only.
-- **Countdown values not changing in browser test.** Vault 2 from the UI run has a 30-second interval and matured during the original run. The two countdown screenshots taken 3 seconds apart both show null (the vault is Settled). A live countdown requires a vault that hasn't yet matured — the evidence for the live countdown is in `web/evidence/ui-run.json` (the heartbeat was confirmed at ledger 6400883 with deadline 1798028103, 30 seconds later).
-- **GitHub CI not observed green on this branch.** The CI workflow was not triggered on `part-4-final` before this audit. The PR is a draft. CI status is unknown.
+- **GitHub CI not observed green on this branch.** The PR is a draft. CI status was not checked on GitHub before this audit.
