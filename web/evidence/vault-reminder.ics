@@ -4,27 +4,27 @@ PRODID:-//Heirloom Vault//Heartbeat Reminder//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
-UID:heirloom-vault-GBKKAK4DFY6ETJ4C6H6U5M6QYASWPHGZY2ZLI4QDMKLUO2EG2ZODLGKT-20-24h@heirloom-vault
-DTSTAMP:20261223T153929Z
-DTSTART:20261222T154033Z
-DTEND:20261222T155533Z
-SUMMARY:Heirloom Vault 20: send heartbeat (24h warning)
+UID:heirloom-vault-GDOCYN5OO3X6XYXKQ55Y4SY4KFD5OY3YAJXLBRRGWGH3TXHJVDOESUAX-22-24h@heirloom-vault
+DTSTAMP:20261223T172638Z
+DTSTART:20261222T172733Z
+DTEND:20261222T174233Z
+SUMMARY:Heirloom Vault 22: send heartbeat (24h warning)
 DESCRIPTION:Send a heartbeat transaction to keep your Heirloom Vault alive.
  \nIf you miss the deadline\, the vault matures and heirs may claim.\n\nCon
- tract: GBKKAK4DFY6ETJ4C6H6U5M6QYASWPHGZY2ZLI4QDMKLUO2EG2ZODLGKT\nVault ID:
-  20\nDeadline: 2026-12-23T15:40:33.000Z (UTC)\n\nThis is a calendar conven
+ tract: GDOCYN5OO3X6XYXKQ55Y4SY4KFD5OY3YAJXLBRRGWGH3TXHJVDOESUAX\nVault ID:
+  22\nDeadline: 2026-12-23T17:27:33.000Z (UTC)\n\nThis is a calendar conven
  ience only. The contract does not send notifications.
 END:VEVENT
 BEGIN:VEVENT
-UID:heirloom-vault-GBKKAK4DFY6ETJ4C6H6U5M6QYASWPHGZY2ZLI4QDMKLUO2EG2ZODLGKT-20-1h@heirloom-vault
-DTSTAMP:20261223T153929Z
-DTSTART:20261223T144033Z
-DTEND:20261223T145533Z
-SUMMARY:Heirloom Vault 20: send heartbeat URGENT (1h warning)
+UID:heirloom-vault-GDOCYN5OO3X6XYXKQ55Y4SY4KFD5OY3YAJXLBRRGWGH3TXHJVDOESUAX-22-1h@heirloom-vault
+DTSTAMP:20261223T172638Z
+DTSTART:20261223T162733Z
+DTEND:20261223T164233Z
+SUMMARY:Heirloom Vault 22: send heartbeat URGENT (1h warning)
 DESCRIPTION:Send a heartbeat transaction to keep your Heirloom Vault alive.
  \nIf you miss the deadline\, the vault matures and heirs may claim.\n\nCon
- tract: GBKKAK4DFY6ETJ4C6H6U5M6QYASWPHGZY2ZLI4QDMKLUO2EG2ZODLGKT\nVault ID:
-  20\nDeadline: 2026-12-23T15:40:33.000Z (UTC)\n\nThis is a calendar conven
+ tract: GDOCYN5OO3X6XYXKQ55Y4SY4KFD5OY3YAJXLBRRGWGH3TXHJVDOESUAX\nVault ID:
+  22\nDeadline: 2026-12-23T17:27:33.000Z (UTC)\n\nThis is a calendar conven
  ience only. The contract does not send notifications.
 END:VEVENT
 END:VCALENDAR

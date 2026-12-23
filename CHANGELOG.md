@@ -97,3 +97,15 @@ All entries are appended in order. Do not edit existing entries.
 - Updated `docs/screenshots/README.md` with a description of every PNG from the browser-flow run.
 - Updated README hero image to `active-vault-countdown-desktop-light.png`. Updated browser-run commands from `e2e:browser` to `e2e:browser:flow`. Relabelled `e2e:live` as "module-level run, not the page".
 - Updated `docs/submission.md`, `docs/demo-script.md`, `docs/web.md`, `docs/final-audit.md`, and `docs/claims-audit.md` to match the browser-flow run. Claims 54–55 now point to `web/evidence/browser-run.json`. Added claims 58–62 for the new browser-run evidence; claims 63–81 consolidate the previously duplicate-numbered rows. `check-claims` passes all 81 rows.
+
+## 2026-12-23 (Part 4c — close evidence, envelope disclosure, hero fix)
+
+- Re-ran the click-driven browser flow. New run: vault #22 (primary), vault #23 (closed). 9 transactions, 27 assertions, 0 failures. `web/evidence/browser-run.json` replaced with the new run.
+- Added `close_vault_2` record (vault #23, hash `06f9c989328c03a5…`, source `page_traffic`). The record includes signed XDR, `get_transaction_response`, and a screenshot (`closed-vault-desktop-light.png`) showing status Closed.
+- Deposit by owner now happens before the countdown captures so the hero screenshot shows a non-zero balance (5,000,000 stroops). Updated README hero alt-text; countdown values are now "1m 5s" → "1m 1s".
+- Added `envelope_source` field to every transaction (`page_traffic` or `fetched_from_network_by_hash`). Added `envelope_source_note` at the top of the evidence file. Added `## Envelope capture and envelope_source` section to `docs/web.md`. The verifier prints the source for every transaction and reports the counts in the final summary line.
+- Fixed envelope matching: `resolveAndVerifyEnvelope` looks up each envelope from page traffic by hashing candidate XDRs and comparing to the confirmed tx hash. Hash is verified at record time, not only in the verifier. Falls back to `fetched_from_network_by_hash` only when the envelope is not in page traffic.
+- Updated `docs/final-audit.md`: replaced verifier output block with fresh output (9 txs, new hashes, `envelope_source` per tx), updated the run log, updated summary table (8→9 browser-flow transactions, vault #20→#22 in section 8).
+- Updated `docs/submission.md`: transaction count 8→9.
+- Fixed duplicate lines in `docs/web.md` Limits section.
+- Updated README timing estimate to 3–5 minutes.

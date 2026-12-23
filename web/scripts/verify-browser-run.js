@@ -61,6 +61,9 @@ if (!evidence.reuses_contract) {
 
 const transactions = evidence.transactions ?? [];
 console.log(`Verifying ${transactions.length} transaction(s)...`);
+if (evidence.envelope_source_note) {
+  console.log(`Note: ${evidence.envelope_source_note}`);
+}
 console.log("");
 
 let failures = 0;
@@ -146,10 +149,10 @@ for (const tx of transactions) {
   }
 
   let signedXdr = tx.signed_envelope_xdr;
+  const envelopeSource = tx.envelope_source ?? "unknown";
+
   if (!signedXdr) {
-    console.log(`  [${scenario}] no signed_envelope_xdr — hash not independently verifiable`);
-    // Not a failure — the browser flow captures envelopes via route interception;
-    // some transactions may not have the XDR if interception was not active.
+    console.log(`  [${scenario}] no signed_envelope_xdr (source: ${envelopeSource}) — hash not independently verifiable`);
     continue;
   }
 
@@ -181,7 +184,7 @@ for (const tx of transactions) {
     );
     failures++;
   } else {
-    pass(`[${scenario}] hash ${tx.hash.slice(0, 16)}… ✓`);
+    pass(`[${scenario}] hash ${tx.hash.slice(0, 16)}… source=${envelopeSource} ✓`);
   }
 
   // Fee check
@@ -343,7 +346,9 @@ if (TAMPER_ENV || TAMPER_PAY) {
   }
 } else if (failures === 0) {
   const withHash = transactions.filter((t) => t.signed_envelope_xdr).length;
-  console.log(`✓ All checks passed. ${withHash} envelopes verified, payouts match.`);
+  const pageTraffic = transactions.filter((t) => t.envelope_source === "page_traffic").length;
+  const fetched = transactions.filter((t) => t.envelope_source === "fetched_from_network_by_hash").length;
+  console.log(`✓ All checks passed. ${withHash} envelopes verified (${pageTraffic} page_traffic, ${fetched} fetched_from_network_by_hash), payouts match.`);
   process.exit(0);
 } else {
   fail(`${failures} verification failure(s). See above.`);

@@ -52,11 +52,12 @@ dist/assets/index-Bnkyy9Ta.js      993.87 kB │ gzip: 272.04 kB
 
 ### `cd web && npm run e2e:browser:flow` — requires testnet
 
-Run once, clean end to end. The script created vault #20, funded a throwaway key
-via the page's friendbot button, captured a live countdown, downloaded an `.ics`
-file, deposited from two keys, sent a heartbeat, triggered a deposit-of-zero error
-by name, waited for maturity, claimed with three heirs in non-trivial order
-(heir2 → heir1 → heir3), and created+closed a second vault.
+Run once, clean end to end. The script created vault #22, funded a throwaway key
+via the page's friendbot button, deposited 5,000,000 stroops before the countdown
+captures so the hero shows a non-zero balance, captured a live countdown, downloaded
+an `.ics` file, deposited from a second key, sent a heartbeat, triggered a
+deposit-of-zero error, waited for maturity, claimed with three heirs in non-trivial
+order (heir2 → heir1 → heir3), then created and closed a second vault (vault #23).
 
 ```
 === Heirloom Vault Browser Flow Run ===
@@ -72,40 +73,44 @@ Contract: CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7
 --- Step 3: Create vault ---
   PASS: shares sum to 100% after fix
   PASS: simulation fee shows XLM amount
-  PASS: create_vault tx confirmed, hash: 6d5b7496d683824e…
+  PASS: create_vault tx confirmed, hash: 5e73f1116778ac42…
 
---- Step 4: Read new vault, countdown screenshots ---
-  countdown: "1m 15s" → "1m 11s"
+--- Step 4: Deposit by owner (before countdown captures) ---
+  PASS: deposit tx confirmed: c20e05e317ba6a14…
+
+--- Step 5: Read new vault, countdown screenshots ---
+  countdown: "1m 5s" → "1m 1s"
   PASS: countdown element present in both captures
-  PASS: countdown changed between captures: "1m 15s" → "1m 11s"
+  PASS: countdown changed between captures: "1m 5s" → "1m 1s"
+  PASS: vault balance shown is non-zero
   PASS: .ics file starts with VCALENDAR
   PASS: .ics file has 2 VEVENT entries (got 2)
   PASS: .ics file has UTC datetime stamps
 
---- Step 5: Deposit, heartbeat, error ---
-  PASS: throwaway key still connected after navigation
-  PASS: deposit tx confirmed: 5d45391467ba1840…
-  PASS: deposit by depositor2 confirmed: d89bf20f8b1be91f…
-  PASS: heartbeat tx confirmed: 52d7c7c5064cbee1…
+--- Step 6: Deposit by depositor2, heartbeat, error ---
+  PASS: deposit by depositor2 confirmed: 9b9dfc26166d4b15…
+  PASS: heartbeat tx confirmed: e3a4fcdf7c783d67…
   PASS: deposit-of-zero shows an error: "⚠Enter an amount > 0."
 
---- Step 6: Maturity + claims ---
+--- Step 7: Maturity + claims ---
   PASS: vault reached Matured status
-  PASS: heir2 claim tx confirmed: 7c18b96547eb051f…
-  PASS: heir1 claim tx confirmed: 68f851d4827d780f…
-  PASS: heir3 claim tx confirmed: 1d50348400300650…
+  PASS: heir2 claim tx confirmed: 71f11a269a02eb6b…
+  PASS: heir1 claim tx confirmed: 264dac6413f771a0…
+  PASS: heir3 claim tx confirmed: 3e2e5a5048d8028d…
   PASS: vault is settled after all claims (got: Settled)
 
---- Step 7: Second vault ---
-  PASS: create vault2 tx confirmed: 99b37ef89123f320…
+--- Step 8: Second vault + close ---
+  PASS: create vault2 tx confirmed: 6500be9054b3854d…
+  PASS: close_vault_2 tx confirmed: 06f9c989328c03a5…
+  PASS: vault #23 shows status Closed
 
---- Step 8: Keyboard tests ---
+--- Step 9: Keyboard tests ---
   PASS: error state shown for non-existent vault 99999
   PASS: keyboard test 1: vault 1 loaded using only Tab/Enter
   PASS: keyboard test 2: empty vault id does not load a vault
 
-25 assertions: 25 passed, 0 failed
-Elapsed: 4m 22s
+27 assertions: 27 passed, 0 failed
+Elapsed: 3m 49s
 ```
 
 Evidence written to `web/evidence/browser-run.json`.
@@ -115,19 +120,21 @@ Evidence written to `web/evidence/browser-run.json`.
 ```
 === Heirloom Vault Browser Flow Evidence Verifier ===
 Contract:  CCKP3VO7KR6YSSJKMSGODYRB4K47DBB7O4M2463LMS4PNDUL6FJ2MEG7
-Run time:  2026-12-23T15:38:55.191Z
+Run time:  2026-12-23T17:25:34.274Z
 Reuses contract from evidence/run.json: true
 
-Verifying 8 transaction(s)...
+Verifying 9 transaction(s)...
+Note: envelope_source is 'page_traffic' when captured from the page's own network calls via route interception, matched to the confirmed hash. It is 'fetched_from_network_by_hash' when the page-traffic envelope was not found and was instead fetched from the testnet getTransaction response.
 
-PASS: [create_vault] hash 6d5b7496d683824e… ✓
-PASS: [deposit_by_owner] hash 5d45391467ba1840… ✓
-PASS: [deposit_by_depositor2] hash d89bf20f8b1be91f… ✓
-PASS: [heartbeat] hash 52d7c7c5064cbee1… ✓
-PASS: [claim_heir2] hash 7c18b96547eb051f… ✓
-PASS: [claim_heir1] hash 68f851d4827d780f… ✓
-PASS: [claim_heir3] hash 1d50348400300650… ✓
-PASS: [create_vault_2] hash 99b37ef89123f320… ✓
+PASS: [create_vault] hash 5e73f1116778ac42… source=page_traffic ✓
+PASS: [deposit_by_owner] hash c20e05e317ba6a14… source=page_traffic ✓
+PASS: [deposit_by_depositor2] hash 9b9dfc26166d4b15… source=fetched_from_network_by_hash ✓
+PASS: [heartbeat] hash e3a4fcdf7c783d67… source=page_traffic ✓
+PASS: [claim_heir2] hash 71f11a269a02eb6b… source=fetched_from_network_by_hash ✓
+PASS: [claim_heir1] hash 264dac6413f771a0… source=fetched_from_network_by_hash ✓
+PASS: [claim_heir3] hash 3e2e5a5048d8028d… source=fetched_from_network_by_hash ✓
+PASS: [create_vault_2] hash 6500be9054b3854d… source=page_traffic ✓
+PASS: [close_vault_2] hash 06f9c989328c03a5… source=page_traffic ✓
 
 Re-deriving 3 claim payout(s)...
 
@@ -140,13 +147,13 @@ PASS: [claim_heir3] re-derived payout 2720000 stroops ✓
 PASS: Sum of all claim payouts: 8000000 stroops = matured balance 8000000 ✓
 
 Verifying countdown captures...
-PASS: countdown changed between captures: "1m 15s" → "1m 11s"
+PASS: countdown changed between captures: "1m 5s" → "1m 1s"
 
 Verifying .ics evidence...
 PASS: .ics has 2 VEVENT entries ✓
 PASS: .ics has UTC datetime stamps ✓
 
-✓ All checks passed. 8 envelopes verified, payouts match.
+✓ All checks passed. 9 envelopes verified (5 page_traffic, 4 fetched_from_network_by_hash), payouts match.
 Exit code: 0
 ```
 
@@ -337,7 +344,7 @@ $ grep -rE "https?://[^'\"]*\.(js|css|woff|woff2|ttf|otf)" web/dist/ | grep -v l
 | Rust evidence verifier tests | 10 | 10 | `cargo test` output above |
 | Claims audit rows | 81 | 81 | `check-claims` output above |
 | Browser-flow screenshots | 22 | 22 | `web/evidence/browser-run.json` |
-| Browser-flow transactions | 8 | 8 | `web/evidence/browser-run.json` |
+| Browser-flow transactions | 9 | 9 | `web/evidence/browser-run.json` |
 | Browser-flow claim payouts sum | 8,000,000 stroops | 8,000,000 stroops | verifier output above |
 | UI-run transactions | 9 | 9 | `web/evidence/ui-run.json` |
 | UI-run claim payouts sum | 1,001 stroops | 1,001 stroops | verifier output above |
@@ -356,7 +363,7 @@ Rows 58–62 reference the new browser-run evidence and verifier.
 
 - **Not audited.** No third-party security review has been performed.
 - **Testnet only.** The deployed contract is on Stellar testnet. Testnet is periodically reset; the contract will not survive a reset.
-- **Short demo intervals.** The browser-flow vault (vault #20) used a 75-second interval for speed. These are not safe for real funds.
+- **Short demo intervals.** The browser-flow vault (vault #22) used a 75-second interval for speed. These are not safe for real funds.
 - **Freighter not driven.** The browser-flow run uses the throwaway key mode throughout. Freighter cannot be automated without a CI-controllable browser extension. It was not observed in this run.
 - **No push notifications.** The contract does not send alerts. The `.ics` calendar reminder is a convenience only.
 - **GitHub CI not observed green on this branch.** The PR is a draft. CI status was not checked on GitHub before this audit.
